@@ -11,6 +11,7 @@ import BrokerConsensusPanel from "@/components/BrokerConsensusPanel";
 import AkdFlowPanel from "@/components/AkdFlowPanel";
 import { fetchConsensusTargetPrice } from "@/lib/scrapers/hedeffiyatScraper";
 import { fetchAkdData } from "@/lib/akd";
+import { UnifiedStockEngines } from "@/components/UnifiedStockEngines";
 
 // Helper for UI formatting
 function formatTR(val: number | null | undefined, digits = 2): string {
@@ -112,7 +113,30 @@ export default async function StockReportPage({ params }: { params: Promise<{ sy
   };
 
   return (
-    <WorkspacePage title={quote.ticker} eyebrow="RSI ANALİZİ · HİSSE İNCELEMESİ" description={<>{quote.name} için veri kaynağından alınan teknik görünüm. <StatusBadge tone={signal.includes("BUY") ? "positive" : signal.includes("SELL") || signal === "TUZAK" ? "negative" : "neutral"}>{signalLabel[signal] || signal}</StatusBadge></>} actions={<div className="flex flex-wrap gap-2 print:hidden"><PrintButton /><Link href="/viop-rehber" className="rsi-button">VİOP Rehberi</Link><Link href="/lab#reference" className="rsi-button">Referans ve kurallar</Link><Link href="/index.html#rsipu30" className="rsi-button">RSI Radarı</Link></div>} className="print:bg-white print:text-black">
+    <WorkspacePage
+      title={quote.ticker}
+      eyebrow="RSI ANALİZİ · 360° HİSSE KOKPİTİ"
+      description={
+        <>
+          {quote.name} için tüm motorlardan alınan birleşik teknik görünüm.{" "}
+          <StatusBadge tone={signal.includes("BUY") ? "positive" : signal.includes("SELL") || signal === "TUZAK" ? "negative" : "neutral"}>
+            {signalLabel[signal] || signal}
+          </StatusBadge>
+        </>
+      }
+      actions={
+        <div className="flex flex-wrap gap-2 print:hidden">
+          <PrintButton />
+          <Link href={`/impulse-lab?symbol=${encodeURIComponent(quote.ticker)}`} className="rsi-button">⚡ İtki</Link>
+          <Link href={`/agentic-ai?symbol=${encodeURIComponent(quote.ticker)}`} className="rsi-button">🤖 Konsey</Link>
+          <a href={`/mtf-lab.html?symbol=${encodeURIComponent(quote.ticker)}`} className="rsi-button">🔀 MTF</a>
+          <Link href={`/viop-rehber?symbol=${encodeURIComponent(quote.ticker)}&side=${signal.includes("SELL") ? "SHORT" : "LONG"}&entry=${quote.lastClose || ""}#viop-calculator-section`} className="rsi-button">🧮 VİOP</Link>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a href="/index.html#rsipu30" className="rsi-button">RSI Radarı</a>
+        </div>
+      }
+      className="print:bg-white print:text-black"
+    >
       <div className="space-y-6">
         <div className="grid gap-6 lg:grid-cols-[1.45fr_0.85fr] print:grid-cols-1 print:gap-4">
           <div className="space-y-6 print:space-y-4">
@@ -190,6 +214,15 @@ export default async function StockReportPage({ params }: { params: Promise<{ sy
                 <InteractiveChartWrapper symbol={quote.ticker} />
               </div>
             </Panel>
+
+            <div className="print:hidden">
+              <UnifiedStockEngines
+                symbol={quote.ticker}
+                lastPrice={quote.lastClose}
+                stopLoss={quote.stopLoss}
+                direction={signal.includes("SELL") ? "SHORT" : "LONG"}
+              />
+            </div>
 
             {/* Phase 2: Broker Consensus & AKD Smart Money Flow Panels */}
             <div className="grid grid-cols-1 gap-6 print:hidden">

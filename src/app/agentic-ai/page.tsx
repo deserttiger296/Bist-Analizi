@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { WorkspacePage, Panel, MetricCard, EmptyState, StatusBadge } from "@/components/ui/Workspace";
 
@@ -36,6 +36,20 @@ export default function AgenticAiPage() {
     }
   };
 
+  useEffect(() => {
+    if (typeof window !== "undefined") {
+      const sym = (new URLSearchParams(window.location.search).get("symbol") || "")
+        .trim()
+        .toUpperCase()
+        .replace(/\.IS$/i, "");
+      if (/^[A-Z0-9]{2,12}$/.test(sym)) {
+        setSymbolsInput(sym);
+        runCouncil(sym);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   return (
     <WorkspacePage title="AI Konseyi" eyebrow="RSI ANALİZİ · DENEYSEL ARAŞTIRMA" description="Yapı, itki, zaman ve risk değerlendirmelerini tek bir incelemede karşılaştırın. Sonuçlar deneysel araştırma çıktılarıdır; doğrulanmış tahmin veya işlem onayı değildir." actions={<Link href="/lab" className="rsi-button">Test Merkezi</Link>}>
       <div className="workspace-notice-warning"><StatusBadge tone="warning">Deneysel</StatusBadge><p>Analiz yalnızca başlattığınızda çalışır. LLM sentezi seçilirse yapılandırılmış sağlayıcı kullanılır; deterministik değerlendirme ayrı olarak korunur.</p></div>
@@ -60,7 +74,7 @@ export default function AgenticAiPage() {
           const tfLabel = item.interval === "15m" ? "15 Dakikalık (NU15/PU15)" : item.interval === "1h" ? "1 Saatlik" : item.interval === "4h" ? "4 Saatlik" : "Günlük";
 
           return (
-            <Panel key={item.symbol} title={item.symbol} description="Ajan gerekçeleri ve deneysel sentez" actions={<><StatusBadge>{item.interval}</StatusBadge><StatusBadge tone="warning">{item.verdict || "Değerlendirme yok"}</StatusBadge></>}>
+            <Panel key={item.symbol} title={item.symbol} description="Ajan gerekçeleri ve deneysel sentez" actions={<><StatusBadge>{item.interval}</StatusBadge><StatusBadge tone="warning">{item.verdict || "Değerlendirme yok"}</StatusBadge><Link href={`/analysis/${encodeURIComponent(item.symbol)}`} className="rsi-button text-xs">🔎 360°</Link><Link href={`/impulse-lab?symbol=${encodeURIComponent(item.symbol)}`} className="rsi-button text-xs">⚡ İtki</Link><Link href={`/viop-rehber?symbol=${encodeURIComponent(item.symbol)}&side=${isSell ? "SHORT" : "LONG"}&entry=${item.last_close || ""}#viop-calculator-section`} className="rsi-button text-xs">🧮 VİOP</Link></>}>
               <div className="workspace-metrics">
                 <MetricCard label="Son kapanış" value={item.last_close != null ? `${item.last_close} ₺` : "—"} />
                 <MetricCard label="Konsey güven puanı" value={item.confidence != null ? `%${item.confidence}` : "—"} detail="Deneysel model çıktısı" />

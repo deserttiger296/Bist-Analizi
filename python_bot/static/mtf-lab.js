@@ -151,6 +151,14 @@ window.initMtfLab = function () {
         const symbol = lab.querySelector('[data-lab-symbol]').value.trim().toUpperCase();
         if (symbol) request(symbol);
     });
+    if (typeof window !== 'undefined' && window.location && window.location.search) {
+        const qSym = (new URLSearchParams(window.location.search).get('symbol') || '').trim().toUpperCase().replace(/\.IS$/i, '');
+        if (/^[A-Z0-9]{2,12}$/.test(qSym)) {
+            const symInput = lab.querySelector('[data-lab-symbol]');
+            if (symInput) symInput.value = qSym;
+            request(qSym);
+        }
+    }
 };
 
 document.addEventListener("DOMContentLoaded", () => window.initMtfLab());

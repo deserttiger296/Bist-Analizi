@@ -188,6 +188,21 @@
 }
 .rsi-menu-button:hover { background: #1d222e; border-color: rgba(255, 255, 255, 0.22); }
 .rsi-menu-button .rsi-icon { width: 16px; height: 16px; flex-basis: 16px; }
+.rsi-quick-jump { display: inline-flex; align-items: center; }
+.rsi-quick-jump input {
+    width: 128px;
+    padding: 6px 10px;
+    border-radius: 9px;
+    border: 1px solid rgba(255, 255, 255, 0.11);
+    background: #12151c;
+    color: #f8fafc;
+    font-size: 11.5px;
+    font-weight: 600;
+    text-transform: uppercase;
+    transition: border-color .15s, width .15s;
+}
+.rsi-quick-jump input::placeholder { color: #6b7280; text-transform: none; font-weight: 500; }
+.rsi-quick-jump input:focus { outline: none; border-color: #00d09c; width: 148px; }
 
 .rsi-breadcrumb { display: none; }
 .rsi-environment { font-size: 9px; letter-spacing: 1px; color: #9ca3af; border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 6px; padding: 5px 9px; }
@@ -267,8 +282,15 @@
 .rsi-app #mtf-lab-container .lab-filters { gap: 8px; }
 .rsi-app #mtf-lab-container button[aria-pressed="true"] { outline: none; border-color: rgba(0, 208, 156, 0.45); background: rgba(0, 208, 156, 0.14); color: #00d09c; }
 
-@media (max-width: 1080px) {
-    .rsi-top-link { padding: 7px 10px; font-size: 12px; }
+@media (max-width: 1360px) {
+    .rsi-topbar { padding: 0 18px; gap: 10px; }
+    .rsi-top-link { padding: 6px 10px; font-size: 12px; }
+    .rsi-menu-button span { display: none; }
+    .rsi-menu-button { padding: 7px 9px; }
+    .rsi-live-pill { padding: 5px 8px; font-size: 10.5px; }
+}
+@media (max-width: 1160px) {
+    .rsi-quick-jump { display: none; }
     .rsi-live-pill { display: none; }
 }
 @media (max-width: 900px) {

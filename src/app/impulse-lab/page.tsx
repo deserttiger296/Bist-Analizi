@@ -249,6 +249,19 @@ export default function ImpulseWfoLabPage() {
       })
       .catch(() => {})
       .finally(() => setLoadingReport(false));
+
+    if (typeof window !== "undefined") {
+      const sym = (new URLSearchParams(window.location.search).get("symbol") || "")
+        .trim()
+        .toUpperCase()
+        .replace(/\.IS$/i, "");
+      if (/^[A-Z0-9]{2,12}$/.test(sym)) {
+        setSymbolsInput(sym);
+        setActiveTab("live");
+        runLiveScan(sym);
+      }
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const runLiveScan = async (customSyms?: string, customTf?: ChartInterval, customDir?: "all" | "bull" | "bear") => {
@@ -749,6 +762,12 @@ export default function ImpulseWfoLabPage() {
                             >
                               📈 İtki &amp; Fib Zaman Grafiğini Aç
                             </button>
+                            <Link
+                              href={`/analysis/${encodeURIComponent(item.symbol)}`}
+                              className="px-3 py-1.5 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 text-slate-100 font-bold text-xs"
+                            >
+                              🔎 360° Analiz
+                            </Link>
                           </div>
                         </div>
 

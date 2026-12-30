@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import navigation from "@/lib/system-navigation.json";
 import { AuthButton } from "@/components/AuthButton";
 
@@ -13,8 +13,20 @@ function Icon({ name }: { name: string }) {
 
 export function ClientNavigation({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [menuOpen, setMenuOpen] = useState(false);
+  const [jumpTicker, setJumpTicker] = useState("");
   const [engine, setEngine] = useState<"checking" | "online" | "offline">("checking");
+
+  const handleQuickJump = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleaned = jumpTicker.trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+    if (cleaned.length >= 2) {
+      setJumpTicker("");
+      setMenuOpen(false);
+      router.push(`/analysis/${encodeURIComponent(cleaned)}`);
+    }
+  };
 
   useEffect(() => {
     let mounted = true;
@@ -97,6 +109,16 @@ export function ClientNavigation({ children }: { children: React.ReactNode }) {
           <Link className={`rsi-top-link${pathname === "/agentic-ai" ? " is-active" : ""}`} href="/agentic-ai">AI Konseyi</Link>
         </nav>
         <div className="rsi-header-actions">
+          <form className="rsi-quick-jump" onSubmit={handleQuickJump} role="search" aria-label="Hisseye git">
+            <input
+              type="search"
+              value={jumpTicker}
+              onChange={(e) => setJumpTicker(e.target.value)}
+              placeholder="Hisse (THYAO)…"
+              aria-label="Hisse sembolüne git"
+              maxLength={12}
+            />
+          </form>
           <span className={`rsi-live-pill ${engine}`} role="status">
             <span className="dot" />
             {engine === "online" ? "Canlı" : engine === "offline" ? "Çevrimdışı" : "Bağlanıyor"}
