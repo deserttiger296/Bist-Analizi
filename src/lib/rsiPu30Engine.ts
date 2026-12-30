@@ -3,7 +3,7 @@
 // Deliberately its own file, not folded into sniperEngine.ts -- this is a
 // separate rule-based engine with no ML and no shared state with the sniper
 // pipeline, and the client code mirrors that separation.
-import { BACKEND_URL } from "./backend";
+import { BACKEND_URL, getInternalBackendHeaders } from "./backend";
 
 // Symbol details take 5-20s, full scans 30-150s (yfinance, 100 symbols).
 const DEFAULT_TIMEOUT_MS = 60000;
@@ -20,7 +20,8 @@ async function fetchJson<T>(path: string, timeoutMs = DEFAULT_TIMEOUT_MS): Promi
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
-    const res = await fetch(url, { signal: controller.signal, cache: "no-store" });
+    const headers = await getInternalBackendHeaders();
+    const res = await fetch(url, { headers, signal: controller.signal, cache: "no-store" });
     if (!res.ok) {
       const body = await res.text().catch(() => "");
       console.warn(`[rsiPu30Engine] ${path} returned ${res.status}: ${body.slice(0, 200)}`);

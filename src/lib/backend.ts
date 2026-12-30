@@ -13,15 +13,20 @@ function resolveBackendUrl(): string {
 
 export const BACKEND_URL = resolveBackendUrl();
 
+export async function getInternalBackendHeaders(initHeaders?: HeadersInit): Promise<Headers> {
+  const headers = new Headers(initHeaders);
+  const internalToken = await getInternalProxyToken();
+  if (internalToken) {
+    headers.set("x-bist-internal", internalToken);
+  }
+  return headers;
+}
+
 export async function backendRequest(path: string, init: RequestInit = {}): Promise<Response> {
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 280000);
   try {
-    const headers = new Headers(init.headers);
-    const internalToken = await getInternalProxyToken();
-    if (internalToken) {
-      headers.set("x-bist-internal", internalToken);
-    }
+    const headers = await getInternalBackendHeaders(init.headers);
     const response = await fetch(`${BACKEND_URL}${path}`, { ...init, headers, cache: "no-store", signal: controller.signal });
     const text = await response.text();
     try {

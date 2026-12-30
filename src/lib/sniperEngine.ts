@@ -7,7 +7,7 @@
 // This is the PRIMARY prediction engine for the app. Like pythonEngine.ts,
 // every function here fails soft (logs a warning, resolves to null) so a
 // down/unstarted engine degrades the UI instead of crashing it.
-import { BACKEND_URL } from "./backend";
+import { BACKEND_URL, getInternalBackendHeaders } from "./backend";
 
 // 127.0.0.1, not "localhost" -- uvicorn is started with --host 127.0.0.1,
 // and Node's fetch on Windows can resolve "localhost" to the IPv6 ::1
@@ -26,8 +26,10 @@ async function fetchJson<T>(path: string, init: RequestInit = {}, timeoutMs = DE
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
 
   try {
+    const headers = await getInternalBackendHeaders(init.headers);
     const res = await fetch(url, {
       ...init,
+      headers,
       signal: controller.signal,
       cache: "no-store",
     });

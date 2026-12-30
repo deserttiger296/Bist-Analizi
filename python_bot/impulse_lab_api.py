@@ -55,11 +55,15 @@ def impulse_lab_scan(
     scale: str = "linear",
 ):
     from python_bot.engine.signals.impulse_wfo import scan_bidirectional_impulses
+    from python_bot.signal_api import _run_coalesced
 
     itv, d, sc = _validate_params(interval, direction, scale)
     sym_list = _parse_symbols(symbols)
     response.headers["Cache-Control"] = "no-store"
-    return scan_bidirectional_impulses(symbols=sym_list, interval=itv, direction=d, scale=sc)
+    return _run_coalesced(
+        ("impulse_lab_scan", tuple(sym_list), itv, d, sc),
+        lambda: scan_bidirectional_impulses(symbols=sym_list, interval=itv, direction=d, scale=sc),
+    )
 
 
 @router.get("/wfo")
@@ -71,11 +75,15 @@ def impulse_lab_wfo(
     scale: str = "linear",
 ):
     from python_bot.engine.signals.impulse_wfo import run_impulse_wfo
+    from python_bot.signal_api import _run_coalesced
 
     itv, d, sc = _validate_params(interval, direction, scale)
     sym_list = _parse_symbols(symbols)
     response.headers["Cache-Control"] = "no-store"
-    return run_impulse_wfo(symbols=sym_list, intervals=(itv,), direction=d, scale=sc)
+    return _run_coalesced(
+        ("impulse_lab_wfo", tuple(sym_list), itv, d, sc),
+        lambda: run_impulse_wfo(symbols=sym_list, intervals=(itv,), direction=d, scale=sc),
+    )
 
 
 @router.get("/chart/{symbol}")
@@ -87,8 +95,12 @@ def impulse_lab_chart(
     scale: str = "linear",
 ):
     from python_bot.engine.signals.impulse_wfo import get_symbol_impulse_overlay
+    from python_bot.signal_api import _run_coalesced
 
     sym = _validate_symbol(symbol)
     itv, d, sc = _validate_params(interval, direction, scale)
     response.headers["Cache-Control"] = "no-store"
-    return get_symbol_impulse_overlay(symbol=sym, interval=itv, direction=d, scale=sc)
+    return _run_coalesced(
+        ("impulse_lab_chart", sym, itv, d, sc),
+        lambda: get_symbol_impulse_overlay(symbol=sym, interval=itv, direction=d, scale=sc),
+    )

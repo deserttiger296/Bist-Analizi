@@ -101,3 +101,33 @@ test("middleware and callback enforce cryptographic auth, OAuth state, ban check
   assert.match(callbackSrc, /isUserBanned/, "callback must check ban status");
   assert.match(callbackSrc, /recordLoginEvent/, "callback must log Google logins");
 });
+
+test("all server BACKEND_URL callers attach internal proxy auth header and guard Vercel .venv fallback", () => {
+  const signedCallers = [
+    "src/lib/backend.ts",
+    "src/app/api/lab/route.ts",
+    "src/app/api/impulse-lab/route.ts",
+    "src/lib/rsiPu30Engine.ts",
+    "src/lib/sniperEngine.ts",
+  ];
+  for (const relPath of signedCallers) {
+    const src = fs.readFileSync(path.join(process.cwd(), relPath), "utf8");
+    assert.match(
+      src,
+      /getInternalBackendHeaders|x-bist-internal/,
+      `${relPath} must sign internal /api/py proxy requests`
+    );
+  }
+
+  for (const relPath of ["src/app/api/lab/route.ts", "src/app/api/impulse-lab/route.ts"]) {
+    const src = fs.readFileSync(path.join(process.cwd(), relPath), "utf8");
+    const vercelGuardIdx = src.indexOf("if (process.env.VERCEL)");
+    const execFallbackIdx = src.indexOf("execFileAsync(");
+    assert.ok(vercelGuardIdx !== -1, `${relPath} must guard process.env.VERCEL before .venv fallback`);
+    assert.ok(execFallbackIdx !== -1, `${relPath} expected local execFileAsync fallback`);
+    assert.ok(
+      vercelGuardIdx < execFallbackIdx,
+      `${relPath} must check process.env.VERCEL before calling execFileAsync`
+    );
+  }
+});

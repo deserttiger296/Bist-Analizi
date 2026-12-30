@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { BACKEND_URL } from "@/lib/backend";
+import { BACKEND_URL, getInternalBackendHeaders } from "@/lib/backend";
 import { execFile } from "child_process";
 import { promisify } from "util";
 import fs from "fs/promises";
@@ -8,7 +8,7 @@ import path from "path";
 const execFileAsync = promisify(execFile);
 
 export const dynamic = "force-dynamic";
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 const VALID_MODES = ["report", "scan", "wfo", "chart"] as const;
 const VALID_INTERVALS = ["15m", "1h", "4h", "1d"] as const;
@@ -65,15 +65,32 @@ export async function GET(req: NextRequest) {
         ? `${BACKEND_URL}/api/impulse-lab/chart/${encodeURIComponent(symbol)}?${qs}`
         : `${BACKEND_URL}/api/impulse-lab/${mode}?${qs}`;
     const res = await fetch(endpoint, {
+      headers: await getInternalBackendHeaders(),
       cache: "no-store",
-      signal: AbortSignal.timeout(mode === "wfo" ? 110000 : 45000),
+      signal: AbortSignal.timeout(
+        mode === "wfo" ? 180000 : mode === "scan" ? 110000 : 60000
+      ),
     });
+    const text = await res.text();
+    let parsed: any;
+    try {
+      parsed = JSON.parse(text);
+    } catch {
+      const timedOut = /TIMEOUT/i.test(text);
+      return NextResponse.json(
+        {
+          status: timedOut ? "timeout" : "backend_error",
+          detail: `${timedOut ? "İtki Lab motoru süre sınırını aştı" : "İtki Lab motoru geçersiz yanıt döndürdü"} (HTTP ${res.status}): ${text.trim().split("\n")[0].slice(0, 120)}`,
+        },
+        { status: res.ok ? 502 : res.status }
+      );
+    }
     if (res.ok) {
-      return NextResponse.json(await res.json(), {
-        headers: { "Cache-Control": "no-store" },
+      return NextResponse.json(parsed, {
+        headers: { "Cache-Control": res.headers.get("cache-control") || "no-store" },
       });
     }
-    return NextResponse.json(await res.json(), { status: res.status });
+    return NextResponse.json(parsed, { status: res.status });
   } catch (error) {
     if (error instanceof Error && ["AbortError", "TimeoutError"].includes(error.name)) {
       return NextResponse.json(
@@ -82,6 +99,14 @@ export async function GET(req: NextRequest) {
       );
     }
     // Local .venv fallback if backend server is offline
+  }
+
+  // Vercel ortamında yerel .venv bulunmaz; spawn ENOENT yerine temiz 503 döndür
+  if (process.env.VERCEL) {
+    return NextResponse.json(
+      { status: "backend_unavailable", detail: "İtki Lab Python motoruna ulaşılamadı." },
+      { status: 503 }
+    );
   }
 
   // 2. Local Python fallback

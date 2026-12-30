@@ -3,6 +3,8 @@
 on numpy/pandas/yfinance -- no ML packages."""
 import os
 import threading
+import time
+from concurrent.futures import ThreadPoolExecutor
 
 from fastapi import APIRouter, HTTPException, Response
 
@@ -20,9 +22,46 @@ SCAN_MAX_WORKERS = int(os.environ.get("SCAN_MAX_WORKERS", "12"))
 # their own calculated_at, so a cached result is never presented as freshly computed.
 SCAN_CACHE = "public, s-maxage=600, stale-while-revalidate=1800"
 DETAIL_CACHE = "public, s-maxage=300, stale-while-revalidate=900"
+LAB_CACHE = "public, s-maxage=180, stale-while-revalidate=600"
+
+_LAB_CACHE_TTL_SEC = 120.0
+_LAB_CACHE_MAX_ENTRIES = 64
+_LAB_TTL_LOCK = threading.Lock()
+_LAB_TTL_CACHE: dict = {}
 
 _INFLIGHT_SCANS_LOCK = threading.Lock()
 _INFLIGHT_SCANS: dict = {}
+
+
+def _lab_cache_get(key: tuple):
+    now = time.monotonic()
+    with _LAB_TTL_LOCK:
+        item = _LAB_TTL_CACHE.get(key)
+        if item is None:
+            return None
+        expires_at, value = item
+        if expires_at <= now:
+            _LAB_TTL_CACHE.pop(key, None)
+            return None
+        return value
+
+
+def _lab_cache_set(key: tuple, value) -> None:
+    now = time.monotonic()
+    with _LAB_TTL_LOCK:
+        # Prune expired entries first
+        expired = [k for k, (exp, _) in _LAB_TTL_CACHE.items() if exp <= now]
+        for k in expired:
+            _LAB_TTL_CACHE.pop(k, None)
+        while len(_LAB_TTL_CACHE) >= _LAB_CACHE_MAX_ENTRIES:
+            oldest_key = min(_LAB_TTL_CACHE.items(), key=lambda kv: kv[1][0])[0]
+            _LAB_TTL_CACHE.pop(oldest_key, None)
+        _LAB_TTL_CACHE[key] = (now + _LAB_CACHE_TTL_SEC, value)
+
+
+def _clear_lab_cache() -> None:
+    with _LAB_TTL_LOCK:
+        _LAB_TTL_CACHE.clear()
 
 
 def _run_coalesced(key: tuple, fn):
@@ -164,12 +203,37 @@ def get_most_rsi_detail(response: Response, symbol: str, interval: str = "1h"):
 
 
 @router.get("/api/lab")
+def api_lab(
+    response: Response,
+    mode: str = "impulse",
+    symbols: str = "VAKBN,ISCTR,GARAN,AKBNK,YKBNK,THYAO,ASELS,TUPRS",
+    interval: str = "1h",
+    suite: str = "pu30",
+    viop_only: str = "false",
+):
+    result = run_lab_suite(
+        mode=mode,
+        symbols=symbols,
+        interval=interval,
+        suite=suite,
+        viop_only=viop_only,
+        use_cache=True,
+    )
+    cacheable = mode in ("catalog", "impulse", "longshort", "nu70lab") or (
+        mode == "council" and suite != "llm"
+    )
+    if cacheable and isinstance(result, dict):
+        _cache(response, LAB_CACHE, result.get("status", ""))
+    return result
+
+
 def run_lab_suite(
     mode: str = "impulse",
     symbols: str = "VAKBN,ISCTR,GARAN,AKBNK,YKBNK,THYAO,ASELS,TUPRS",
     interval: str = "1h",
     suite: str = "pu30",
     viop_only: str = "false",
+    use_cache: bool = False,
 ):
     """
     Birleşik Araştırma ve Test Laboratuvarı (Lab) API'si:
@@ -178,6 +242,34 @@ def run_lab_suite(
       - mode="pytest":  Birim ve regresyon test paketini (pytest) çalıştırır ve sonuçları döner
       - mode="journal": Canlı PU30/NU70 sinyal günlüğü (pu30_signal_log.csv) kayıtlarını döner
     """
+    cacheable = use_cache and (
+        mode in ("impulse", "longshort", "nu70lab")
+        or (mode == "council" and suite != "llm")
+    )
+    if cacheable:
+        norm_syms = ",".join(s.strip().upper() for s in (symbols or "").split(",") if s.strip())
+        cache_key = ("lab", mode, norm_syms, (interval or "").lower(), (suite or "").lower(), (viop_only or "").lower())
+        cached = _lab_cache_get(cache_key)
+        if cached is not None:
+            return cached
+
+        def _compute_and_store():
+            hit = _lab_cache_get(cache_key)
+            if hit is not None:
+                return hit
+            res = run_lab_suite(
+                mode=mode,
+                symbols=symbols,
+                interval=interval,
+                suite=suite,
+                viop_only=viop_only,
+                use_cache=False,
+            )
+            if isinstance(res, dict) and res.get("status") in ("success", "partial"):
+                _lab_cache_set(cache_key, res)
+            return res
+
+        return _run_coalesced(cache_key, _compute_and_store)
     import dataclasses
     from pathlib import Path
     import numpy as np
@@ -213,30 +305,34 @@ def run_lab_suite(
                 provider.prefetch_ohlcv_batch(sym_list, interval=interval)
             except Exception:
                 pass
+            if interval in ("1h", "4h", "1d"):
+                sub_prefetch = "15m" if interval == "1h" else "1h"
+                try:
+                    provider.prefetch_ohlcv_batch(sym_list, interval=sub_prefetch)
+                except Exception:
+                    pass
 
         cfg = dataclasses.replace(
             DEFAULT_PU30_CONFIG,
             signal_lifetime_bars=SCAN_LIFETIME_BARS.get(interval, 36),
             min_gap_bars=SCAN_MIN_GAP_BARS.get(interval, 8),
         )
-        items = []
-        for sym in sym_list:
+
+        def _process_impulse_symbol(sym: str):
             res = provider.fetch_ohlcv(sym, interval=interval, include_forming_bar=False)
             if res.status != DataStatus.FRESH or res.df is None or len(res.df) < MIN_BARS_REQUIRED:
                 status = res.status.value if res.status != DataStatus.FRESH else "INSUFFICIENT_HISTORY"
-                items.append({"symbol": sym, "interval": interval, "has_signal": False, "status": status, "error_message": res.error_message, "bar_count": len(res.df) if res.df is not None else 0})
-                continue
+                return {"symbol": sym, "interval": interval, "has_signal": False, "status": status, "error_message": res.error_message, "bar_count": len(res.df) if res.df is not None else 0}
             sig = detect_rsi_pu30(res.df, cfg, ignore_lifetime=True, interval=interval)
             pre_pu30 = detect_oversold_pre_pu30(res.df, sig, cfg=cfg)
             if not sig:
-                items.append({
+                return {
                     "symbol": sym,
                     "interval": interval,
                     "has_signal": False,
                     "last_close": round(float(res.df["close"].iloc[-1]), 2),
                     "pre_pu30": pre_pu30,
-                })
-                continue
+                }
             if interval in ("1h", "4h", "1d"):
                 sub_interval = "15m" if interval == "1h" else "1h"
                 sub = provider.fetch_ohlcv(sym, interval=sub_interval, include_forming_bar=False)
@@ -245,7 +341,7 @@ def run_lab_suite(
             elif interval == "15m":
                 apply_hourly_trust_level(sig, res.df, res.df, interval)
             lab_report = analyze_impulse_and_fib_time(res.df, sig)
-            items.append({
+            return {
                 "symbol": sym,
                 "interval": interval,
                 "has_signal": True,
@@ -257,7 +353,13 @@ def run_lab_suite(
                 "saatlik_seviye": sig.get("saatlik_seviye"),
                 "impulse_analysis": lab_report,
                 "pre_pu30": pre_pu30,
-            })
+            }
+
+        if len(sym_list) <= 1:
+            items = [_process_impulse_symbol(sym) for sym in sym_list]
+        else:
+            with ThreadPoolExecutor(max_workers=min(SCAN_MAX_WORKERS, len(sym_list))) as pool:
+                items = list(pool.map(_process_impulse_symbol, sym_list))
         return {"status": "success", "mode": "impulse", "interval": interval, "items": items}
 
     if mode == "journal":
@@ -304,7 +406,16 @@ def run_lab_suite(
                 provider.prefetch_ohlcv_batch(sym_list, interval=interval)
             except Exception:
                 pass
-        results = [run_agentic_council(sym, interval=interval, use_llm=(suite == "llm")) for sym in sym_list]
+        if len(sym_list) <= 1:
+            results = [run_agentic_council(sym, interval=interval, use_llm=(suite == "llm")) for sym in sym_list]
+        else:
+            with ThreadPoolExecutor(max_workers=min(6, len(sym_list))) as pool:
+                results = list(
+                    pool.map(
+                        lambda s: run_agentic_council(s, interval=interval, use_llm=(suite == "llm")),
+                        sym_list,
+                    )
+                )
         return {"status": "success", "mode": "council", "interval": interval, "items": results}
 
     raise HTTPException(status_code=400, detail=f"Unsupported mode: {mode}")

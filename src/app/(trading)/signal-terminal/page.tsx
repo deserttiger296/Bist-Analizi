@@ -105,6 +105,7 @@ export default function SignalTerminal() {
 
   // Paper Trading state
   const [paperPositions, setPaperPositions] = useState<PaperPosition[]>([]);
+  const [paperNotice, setPaperNotice] = useState<string | null>(null);
   const [newSym, setNewSym] = useState("");
   const [newPrice, setNewPrice] = useState("");
   const [newQty, setNewQty] = useState("");
@@ -135,12 +136,20 @@ export default function SignalTerminal() {
   const fetchPaperPortfolio = async () => {
     try {
       const res = await fetch("/api/bist/paper");
+      if (res.status === 404) {
+        setPaperNotice("Kağıt işlem (paper trading) servisi bu dağıtımda etkin değil.");
+        return;
+      }
       if (res.ok) {
         const data = await res.json();
         setPaperPositions(data);
+        setPaperNotice(null);
+      } else {
+        setPaperNotice(`Kağıt işlem portföyü yüklenemedi (HTTP ${res.status}).`);
       }
     } catch (err) {
       console.error("Paper portfolio fetch error:", err);
+      setPaperNotice("Kağıt işlem servisine şu an ulaşılamıyor.");
     }
   };
 
@@ -160,14 +169,22 @@ export default function SignalTerminal() {
         }),
       });
 
+      if (res.status === 404) {
+        setPaperNotice("Kağıt işlem (paper trading) servisi bu dağıtımda etkin değil.");
+        return;
+      }
       if (res.ok) {
         setNewSym("");
         setNewPrice("");
         setNewQty("");
+        setPaperNotice(null);
         fetchPaperPortfolio();
+      } else {
+        setPaperNotice(`Pozisyon açılamadı (HTTP ${res.status}).`);
       }
     } catch (err) {
       console.error("Failed to open position:", err);
+      setPaperNotice("Kağıt işlem servisine şu an ulaşılamıyor.");
     }
   };
 
@@ -185,16 +202,24 @@ export default function SignalTerminal() {
         }),
       });
 
+      if (res.status === 404) {
+        setPaperNotice("Kağıt işlem (paper trading) servisi bu dağıtımda etkin değil.");
+        return;
+      }
       if (res.ok) {
         setCloseInputs((prev) => {
           const next = { ...prev };
           delete next[id];
           return next;
         });
+        setPaperNotice(null);
         fetchPaperPortfolio();
+      } else {
+        setPaperNotice(`Pozisyon kapatılamadı (HTTP ${res.status}).`);
       }
     } catch (err) {
       console.error("Failed to close position:", err);
+      setPaperNotice("Kağıt işlem servisine şu an ulaşılamıyor.");
     }
   };
 
@@ -512,6 +537,11 @@ export default function SignalTerminal() {
 
       {/* PAPER TRADING PORTFOLIO SECTION */}
       <Panel title="Sanal portföy" description="Gerçek emir iletilmez. Bu alanda kaydedilen sanal pozisyonları ve gerçekleşen sonuçlarını izleyin.">
+        {paperNotice && (
+          <div role="status" className="workspace-notice-warning mb-4">
+            {paperNotice}
+          </div>
+        )}
         <div className="workspace-metrics mb-5"><MetricCard label="Toplam kâr / zarar" value={`${totalPnL.toFixed(2)} TL`} tone={totalPnL >= 0 ? "positive" : "negative"} /><MetricCard label="Açık pozisyon" value={openPositions.length} /><MetricCard label="Kapanan pozisyon" value={closedPositions.length} /></div>
         {/* Position Opener Form */}
         <form onSubmit={openPosition} className="grid grid-cols-2 md:grid-cols-5 gap-3 items-end mb-6">
