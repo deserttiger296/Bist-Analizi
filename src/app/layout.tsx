@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
     <html lang="tr" className={inter.className}>
-      <body className="bg-[#0b0f19] text-slate-100 min-h-screen antialiased m-0 overflow-hidden">
+      <body className="bg-[#090b0f] text-slate-100 min-h-screen antialiased m-0 overflow-hidden">
         <ClientNavigation>
           {children}
         </ClientNavigation>
