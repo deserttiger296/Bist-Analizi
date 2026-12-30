@@ -61,3 +61,93 @@
 .rsi-workspace .recharts-default-tooltip { background: #152336 !important; border-color: #34495f !important; }
 @media (max-width: 700px) { .workspace-panel-header, .workspace-panel-body { padding: 17px; } .workspace-grid { grid-template-columns: 1fr; } .workspace-header h1 { font-size: 27px; } .workspace-metric { padding: 15px; } .workspace-header .workspace-actions { width: 100%; } }
 @media print { .rsi-sidebar, .rsi-topbar, .rsi-menu-overlay, .workspace-actions { display: none !important; } .rsi-app .rsi-main { margin: 0; width: 100%; height: auto; } .rsi-react .rsi-page-scroll { overflow: visible; } .workspace-panel { break-inside: avoid; } }
+
+/* === Investor Cockpit Redesign (2026-12-30) === */
+.rsi-compact-intro { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 14px; padding: 2px 0 6px; margin-bottom: 14px; }
+.rsi-compact-intro h1 { font-size: clamp(24px, 2.6vw, 31px); line-height: 1.2; color: #f1f5f9; letter-spacing: -0.7px; font-weight: 700; margin: 4px 0 5px; }
+.rsi-compact-intro p { margin: 0; color: #93a5bc; font-size: 13px; max-width: 680px; line-height: 1.55; }
+.rsi-quick-pills { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.rsi-pill-link { display: inline-flex; align-items: center; gap: 5px; padding: 6px 11px; border-radius: 999px; border: 1px solid #2d4057; background: #132030; color: #cbd8e6; font-size: 11px; font-weight: 600; text-decoration: none; transition: border-color .15s, background .15s, color .15s; }
+.rsi-pill-link:hover { border-color: #69ddbb; color: #8be5c5; background: #18322c; }
+
+.rsi-summary-bar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+.rsi-summary-kpi { background: #121e2c; border: 1px solid #29384b; border-radius: 10px; padding: 11px 14px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.rsi-summary-kpi > span { font-size: 11px; color: #8ea3bc; font-weight: 500; }
+.rsi-summary-kpi > strong { font-size: 20px; color: #eaf0f6; font-weight: 700; font-variant-numeric: tabular-nums; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rsi-summary-kpi.rsi-kpi-accent > strong { color: #a78bfa; }
+.rsi-summary-kpi.rsi-kpi-ok > strong { color: #6ae0bd; }
+.rsi-summary-kpi.rsi-kpi-muted > strong { font-size: 12px; color: #94a3b8; font-weight: 500; padding-top: 6px; }
+
+.rsi-viop-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 13px; margin-bottom: 12px; border-radius: 10px; border: 1px solid rgba(56, 189, 248, 0.28); background: rgba(14, 28, 46, 0.85); color: #cbd5e1; font-size: 12px; line-height: 1.45; }
+.rsi-viop-strip a { color: #6ae0bd; font-weight: 700; text-decoration: none; white-space: nowrap; }
+.rsi-viop-strip a:hover { text-decoration: underline; }
+
+.rsi-results-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px; margin-bottom: 14px; border-radius: 11px; border: 1px solid #263547; background: #0f1926; position: sticky; top: 8px; z-index: 5; }
+.rsi-search-input { flex: 1 1 190px; min-width: 160px; padding: 8px 12px !important; font-size: 12px !important; border-radius: 8px !important; }
+.rsi-filter-pills, .rsi-view-toggle { display: inline-flex; flex-wrap: wrap; gap: 4px; background: #0a121d; border: 1px solid #263547; border-radius: 8px; padding: 3px; }
+.rsi-filter-btn { border: 1px solid transparent; background: transparent; color: #94a9c2; font-size: 11px; font-weight: 600; padding: 6px 10px; border-radius: 6px; cursor: pointer; transition: all .15s; white-space: nowrap; }
+.rsi-filter-btn:hover { color: #e2edf7; }
+.rsi-filter-btn.active { background: #1c3a33; color: #7ae3bf; border-color: #315e52; }
+.rsi-sort-select { padding: 7px 10px !important; font-size: 12px !important; border-radius: 8px !important; cursor: pointer; }
+
+.rsi-investor-grid { display: grid !important; grid-template-columns: repeat(auto-fill, minmax(410px, 1fr)) !important; gap: 14px !important; }
+.rsi-inv-card { background: #111c2b; border: 1px solid #28384c; border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; transition: border-color .15s, transform .15s; }
+.rsi-inv-card:hover { border-color: #46607d; transform: translateY(-1px); }
+.rsi-inv-card.is-pu30 { border-top: 3px solid #10b981; }
+.rsi-inv-card.is-nu70 { border-top: 3px solid #f43f5e; }
+.rsi-inv-card.is-confirmed { box-shadow: 0 0 0 1px rgba(106, 224, 189, 0.22); }
+
+.rsi-inv-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.rsi-inv-title-group { display: flex; flex-direction: column; gap: 3px; }
+.rsi-inv-symbol-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.rsi-inv-symbol { font-size: 20px; font-weight: 800; color: #f1f5f9; letter-spacing: -0.3px; }
+.rsi-inv-meta { font-size: 11px; color: #8ea3bc; }
+.rsi-inv-price-box { text-align: right; }
+.rsi-inv-price { font-size: 19px; font-weight: 700; color: #f8fafc; font-variant-numeric: tabular-nums; }
+.rsi-inv-pct { font-size: 11px; font-weight: 700; margin-top: 1px; }
+
+.rsi-inv-badges { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rsi-pill { display: inline-flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 6px; font-size: 11px; font-weight: 700; line-height: 1.3; }
+.rsi-pill-pu { background: rgba(16, 185, 129, 0.14); color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.35); }
+.rsi-pill-nu { background: rgba(244, 63, 94, 0.14); color: #fda4af; border: 1px solid rgba(244, 63, 94, 0.35); }
+.rsi-pill-ok { background: rgba(16, 185, 129, 0.22); color: #86efac; border: 1px solid rgba(16, 185, 129, 0.55); }
+.rsi-pill-wait { background: rgba(245, 158, 11, 0.14); color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.35); }
+.rsi-pill-trap { background: rgba(245, 158, 11, 0.2); color: #fde68a; border: 1px solid rgba(245, 158, 11, 0.5); }
+
+.rsi-inv-metrics { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; background: #0c1522; border: 1px solid #223043; border-radius: 9px; padding: 8px 10px; }
+.rsi-inv-metric span { display: block; font-size: 10px; color: #7e93ad; margin-bottom: 2px; }
+.rsi-inv-metric strong { display: block; font-size: 12px; color: #e2edf7; font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.rsi-inv-summary { font-size: 12px; color: #cbd5e1; line-height: 1.48; margin: 0; }
+.rsi-card-details { font-size: 11px; color: #94a3b8; border: 1px solid #213044; border-radius: 8px; background: #0d1624; padding: 6px 10px; }
+.rsi-card-details summary { cursor: pointer; font-weight: 600; color: #8ab4d8; list-style: none; }
+.rsi-card-details summary::-webkit-details-marker { display: none; }
+.rsi-card-details[open] summary { margin-bottom: 6px; }
+.rsi-card-details p { margin: 4px 0; line-height: 1.45; }
+
+.rsi-inv-actions { display: grid; grid-template-columns: 1fr auto; gap: 8px; margin-top: auto; }
+.rsi-inv-actions .btn-chart { margin: 0 !important; padding: 8px 12px !important; font-size: 12px !important; font-weight: 700; width: 100%; }
+.rsi-viop-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; padding: 8px 12px; border-radius: 7px; border: 1px solid #2e4c68; background: #14263b; color: #93c5fd; font-size: 12px; font-weight: 600; text-decoration: none; white-space: nowrap; }
+.rsi-viop-btn:hover { background: #1b3452; border-color: #60a5fa; color: #dbeafe; }
+
+.rsi-signal-table { width: 100%; border-collapse: collapse; font-size: 12px; font-variant-numeric: tabular-nums; }
+.rsi-signal-table th { background: #152233; color: #94abc3; font-size: 11px; font-weight: 600; padding: 10px 12px; text-align: left; white-space: nowrap; }
+.rsi-signal-table td { border-top: 1px solid #223044; padding: 10px 12px; color: #dbe6f3; vertical-align: middle; }
+.rsi-signal-table tbody tr:hover { background: #162436; }
+
+/* Scrollable modal + Fibonacci pill strip */
+.rsi-static .modal { padding: 16px; align-items: center; }
+.rsi-static .modal-content.rsi-modal-scrollable { max-height: 92vh; overflow-y: auto; padding: 18px 20px 22px; width: 100%; }
+.rsi-fib-strip { margin-top: 10px; padding: 10px 12px; border-radius: 10px; border: 1px solid #2a3b52; background: #0d1624; }
+.rsi-fib-strip-title { font-size: 11px; font-weight: 700; color: #94a3b8; margin-bottom: 8px; }
+.rsi-fib-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; }
+.rsi-fib-pill { border-radius: 8px; border: 1px solid #2c3f57; background: #132032; padding: 6px 9px; display: flex; flex-direction: column; gap: 2px; }
+.rsi-fib-pill span { font-size: 10px; color: #94a3b8; }
+.rsi-fib-pill strong { font-size: 13px; color: #f1f5f9; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 900px) {
+  .rsi-summary-bar { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rsi-investor-grid { grid-template-columns: 1fr !important; }
+  .rsi-inv-metrics { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rsi-results-toolbar { position: static; }
+}

@@ -206,6 +206,9 @@ function WfoComparisonPanel({
 }
 
 export default function ImpulseWfoLabPage() {
+  // Live-first tab switcher: investors see actionable setups before backtest stats
+  const [activeTab, setActiveTab] = useState<"live" | "wfo">("live");
+
   // Published BIST100 WFO snapshot state
   const [report, setReport] = useState<any | null>(null);
   const [loadingReport, setLoadingReport] = useState(true);
@@ -311,30 +314,57 @@ export default function ImpulseWfoLabPage() {
           <Link href="/viop-rehber" className="rsi-button">
             VİOP Rehberi
           </Link>
-          <Link href="/lab" className="rsi-button">
-            Test Merkezi (/lab)
-          </Link>
-          <Link href="/index.html#rsipu30" className="rsi-button">
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a href="/index.html#rsipu30" className="rsi-button">
             RSI Radarı
-          </Link>
+          </a>
         </div>
       }
     >
-      <div className="space-y-8">
+      <div className="space-y-6">
         <PlainGuideBanner
           storageKey="impulse_lab_guide"
           title="İtki & WFO Laboratuvarını 3 Adımda Nasıl Okursun?"
           steps={[
             "1. Adım (1-2-3 İtki Yapısı): P0 dip/tepe noktasından başlayan 1. dalga (W1) ve P0'ı kırmayan 2. düzeltme dalgası (W2 · A+ ideal %38.2–%78.6) tamamlandığında 3. dalga (%161.8 ve %361.8) hedefleri açılır.",
-            "2. Adım (Giriş & Stop): İptal stopu her zaman P0 fiyatıdır. t2 Teyidi erken girişi, W1/GVT-GKD kırılımı ise onaylı girişi temsil eder; WFO tablosu geçmişte bu kuralların sıfır sızıntıyla ne kadar çalıştığını kanıtlar.",
+            "2. Adım (Giriş & Stop): İptal stopu her zaman P0 fiyatıdır. t2 Teyidi erken girişi, W1/GVT-GKD kırılımı ise onaylı girişi temsil eder; WFO tablosu geçmişte bu kuralların sıfır sızıntıyla ne kadar çalıştığını gösterir.",
             "3. Adım (VİOP Planı): Hazır 1-2 yapılarında '🧮 VİOP Planı' butonuna basarak P0 stop mesafene göre kaç kontrat açman gerektiğini ve Lineer/Log hedeflerdeki TL kârını anında görebilirsin.",
           ]}
           ctaHref="/viop-rehber"
           ctaLabel="VİOP & Strateji Rehberi"
         />
 
+        <div className="flex flex-wrap items-center gap-2 rounded-2xl border border-slate-800 bg-slate-950/70 p-2" role="tablist" aria-label="İtki Lab görünümleri">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "live"}
+            onClick={() => setActiveTab("live")}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
+              activeTab === "live"
+                ? "bg-amber-500/20 text-amber-200 border border-amber-400/50"
+                : "text-slate-400 hover:text-white border border-transparent"
+            }`}
+          >
+            ⚡ Canlı 1-2-3 İtki Fırsatları
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={activeTab === "wfo"}
+            onClick={() => setActiveTab("wfo")}
+            className={`px-4 py-2 rounded-xl text-xs font-bold transition-colors ${
+              activeTab === "wfo"
+                ? "bg-cyan-500/20 text-cyan-200 border border-cyan-400/50"
+                : "text-slate-400 hover:text-white border border-transparent"
+            }`}
+          >
+            📊 Geçmiş Performans (WFO Backtest)
+          </button>
+        </div>
+
         <div className="rounded-2xl border border-amber-500/35 bg-amber-950/20 px-4 py-3 text-xs text-amber-100 leading-relaxed">
-          <strong>🧪 İzole Test Modu:</strong> Bu ekran kendi bağımsız motorunu (<code>/api/impulse-lab</code>) kullanır; klasik tarayıcıları veya Test Merkezi sekmelerini etkilemez. Dalga 2 geri çekilmesi <code>%23.6–%88.6</code> filtrelenir (<code>%38.2–%78.6</code> = <strong>A+ İdeal 1-2</strong>), stop her zaman <code>P0</code>&apos;dır ve BIST gidiş-dönüş maliyeti (<code>%0.25</code>) Net EV hesabından düşülür.
+          <strong>🧪 İzole İtki Motoru:</strong> Bu ekran bağımsız çift yönlü itki analiz motorunu kullanır; klasik tarayıcıları etkilemez. Dalga 2 geri çekilmesi <code>%23.6–%88.6</code> filtrelenir (<code>%38.2–%78.6</code> = <strong>A+ İdeal 1-2</strong>), stop her zaman <code>P0</code>&apos;dır ve BIST gidiş-dönüş maliyeti (<code>%0.25</code>) Net EV hesabından düşülür.
         </div>
 
         {error && (
@@ -344,7 +374,7 @@ export default function ImpulseWfoLabPage() {
         )}
 
         {/* BÖLÜM 1: BIST100 YAYINLI WALK-FORWARD (WFO) RAPORU */}
-        <section className="workspace-panel workspace-panel-body space-y-5 border-t-2 border-t-cyan-500">
+        <section className={`workspace-panel workspace-panel-body space-y-5 border-t-2 border-t-cyan-500 ${activeTab === "wfo" ? "" : "hidden"}`}>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
               <h2 className="text-lg font-bold text-white">BIST100 Yayınlı Walk-Forward (WFO) Raporu</h2>
@@ -366,7 +396,7 @@ export default function ImpulseWfoLabPage() {
                       reportTf === tf ? "bg-cyan-500/20 text-cyan-200" : "text-slate-400 hover:text-white"
                     }`}
                   >
-                    {tf === "15m" ? "15DK" : tf === "1h" ? "1S" : tf === "4h" ? "4S" : "1G"}
+                    {tf === "15m" ? "15 dk" : tf === "1h" ? "1 saat" : tf === "4h" ? "4 saat" : "Günlük"}
                   </button>
                 ))}
               </div>
@@ -410,12 +440,17 @@ export default function ImpulseWfoLabPage() {
           {loadingReport ? (
             <p className="text-xs text-cyan-300">Yayınlanmış BIST100 WFO raporu okunuyor…</p>
           ) : report ? (
-            <WfoComparisonPanel
-              title={`${reportTf.toUpperCase()} · ${reportDir === "all" ? "Yükseliş + Düşüş" : reportDir === "BULL" ? "Yükseliş (PU30)" : "Düşüş (NU70)"} · ${reportScale === "linear" ? "Lineer" : "Log Ölçek"}`}
-              subtitle="Sıfır geleceğe bakış: her işlem yalnızca t2 teyidi (t2+2 kapanış) veya W1 kapanış kırılımı sonrası açılır; aynı mumda stop ve hedef temas ederse muhafazakâr olarak stop önce sayılır."
-              slice={activeReportSlice}
-              costPct={Number(report.roundtrip_cost_pct ?? 0.25)}
-            />
+            <>
+              <div className="rounded-xl border border-slate-700/80 bg-slate-900/60 px-3.5 py-2.5 text-xs text-slate-300 leading-relaxed">
+                <strong>💡 Nasıl okunmalı?</strong> Bu tablo <em>filtrelenmemiş tüm geçmiş 1-2 adaylarını</em> içerir; bu yüzden bazı dilimlerde Net EV negatif çıkabilir. Gerçek işlemlerde yalnızca A+ İdeal düzeltme (%38,2–%78,6) + üst zaman dilimi ve GVT/GKD teyitli kurulumlar seçilmelidir.
+              </div>
+              <WfoComparisonPanel
+                title={`${reportTf === "15m" ? "15 dk" : reportTf === "1h" ? "1 saat" : reportTf === "4h" ? "4 saat" : "Günlük"} · ${reportDir === "all" ? "Yükseliş + Düşüş" : reportDir === "BULL" ? "Yükseliş (PU30)" : "Düşüş (NU70)"} · ${reportScale === "linear" ? "Lineer" : "Log Ölçek"}`}
+                subtitle="Sıfır geleceğe bakış: her işlem yalnızca t2 teyidi (t2+2 kapanış) veya W1 kapanış kırılımı sonrası açılır; aynı mumda stop ve hedef temas ederse muhafazakâr olarak stop önce sayılır."
+                slice={activeReportSlice}
+                costPct={Number(report.roundtrip_cost_pct ?? 0.25)}
+              />
+            </>
           ) : (
             <EmptyState
               title="Yayınlanmış WFO raporu henüz oluşturulmamış"
@@ -425,7 +460,7 @@ export default function ImpulseWfoLabPage() {
         </section>
 
         {/* BÖLÜM 2: CANLI ÇİFT YÖNLÜ 1-2-3 İTKİ & ÖZEL HİSSE WFO */}
-        <section className="workspace-panel workspace-panel-body space-y-5 border-t-2 border-t-amber-500">
+        <section className={`workspace-panel workspace-panel-body space-y-5 border-t-2 border-t-amber-500 ${activeTab === "live" ? "" : "hidden"}`}>
           <div className="flex flex-col lg:flex-row gap-4 items-stretch lg:items-end justify-between">
             <div className="flex-1 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2">
@@ -494,7 +529,7 @@ export default function ImpulseWfoLabPage() {
                           : "bg-slate-900 border-slate-800 text-slate-400 hover:text-white"
                       }`}
                     >
-                      {tf === "15m" ? "15DK" : tf === "1d" ? "1G" : tf.toUpperCase()}
+                      {tf === "15m" ? "15 dk" : tf === "1h" ? "1 saat" : tf === "4h" ? "4 saat" : "Günlük"}
                     </button>
                   ))}
                 </div>

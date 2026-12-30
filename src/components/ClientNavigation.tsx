@@ -46,18 +46,29 @@ export function ClientNavigation({ children }: { children: React.ReactNode }) {
 
   return <div className="rsi-app rsi-react" data-menu-open={menuOpen}>
     <aside className="rsi-sidebar" id="rsi-sidebar" aria-label="Ana menü">
-      <Link className="rsi-brand" href="/index.html">
+      {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+      <a className="rsi-brand" href="/index.html">
         <Image src="/static/rsi-mark.svg" width={42} height={42} alt="" unoptimized />
         <div><strong>RSI Analizi</strong><span>TEKNİK ANALİZ PLATFORMU</span></div>
-      </Link>
+      </a>
       <nav aria-label="Tüm sistemler"><ul className="nav-links">
         {navigation.map(group => <li key={group.label}>
           <div className="rsi-nav-group">{group.label}</div>
-          <ul className="nav-links">{group.items.map(item => <li key={item.href}>
-            <Link href={item.href} onClick={() => setMenuOpen(false)} aria-current={pathname === item.href ? "page" : undefined}>
-              <Icon name={item.icon} /><span>{item.label}</span>{"badge" in item && <small className="rsi-nav-badge">{item.badge}</small>}
-            </Link>
-          </li>)}</ul>
+          <ul className="nav-links">{group.items.map(item => {
+            const isStaticHtml = item.href.includes(".html");
+            const active = pathname === item.href;
+            return <li key={item.href}>
+              {isStaticHtml ? (
+                <a href={item.href} onClick={() => setMenuOpen(false)} aria-current={active ? "page" : undefined}>
+                  <Icon name={item.icon} /><span>{item.label}</span>{"badge" in item && <small className="rsi-nav-badge">{item.badge}</small>}
+                </a>
+              ) : (
+                <Link href={item.href} onClick={() => setMenuOpen(false)} aria-current={active ? "page" : undefined}>
+                  <Icon name={item.icon} /><span>{item.label}</span>{"badge" in item && <small className="rsi-nav-badge">{item.badge}</small>}
+                </Link>
+              )}
+            </li>;
+          })}</ul>
         </li>)}
       </ul></nav>
       <div className="rsi-sidebar-footer">
@@ -77,7 +88,7 @@ export function ClientNavigation({ children }: { children: React.ReactNode }) {
         <div className="rsi-breadcrumb"><span>Çalışma alanı</span><span>/</span><strong>{current?.label || "Hisse analizi"}</strong></div>
         <div className="rsi-header-actions">
           <span className="rsi-environment">BIST · ARAŞTIRMA</span>
-          <Link className="rsi-help-link" href="/lab"><Icon name="shield" />Test Merkezi</Link>
+          <Link className="rsi-help-link" href="/viop-rehber"><Icon name="file" />VİOP Rehberi</Link>
           <AuthButton />
         </div>
       </header>

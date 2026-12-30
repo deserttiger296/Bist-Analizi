@@ -162,7 +162,7 @@ const STRATEGY_PLAYBOOKS: Array<{
     whenToUse:
       "BIST100 endeksinin yönü belirsiz veya haber akışı oynakken hem güçlü dönüş yapan hem de zirvede yorulan hisseler aynı anda tarayıcıya düştüğünde.",
     trigger:
-      "Test Merkezi (/lab) Long/Short Matrisi'nde GVT üstü onaylı en güçlü PU30 hissesinde VİOP Long açılırken, aynı anda GKD altı onaylı en zayıf NU70 hissesinde eşit TL büyüklüğünde VİOP Short açılır.",
+      "Long/Short Matrisi'nde GVT üstü onaylı en güçlü PU30 hissesinde VİOP Long açılırken, aynı anda GKD altı onaylı en zayıf NU70 hissesinde eşit TL büyüklüğünde VİOP Short açılır.",
     stopAndTarget:
       "Her iki bacağın kendi GVT/GKD iptal stopu bağımsız korunur. Endeks sert düşse bile Short bacak kâr yazar, endeks ralli yapsa Long bacak taşır; iki hisse arasındaki göreceli güç farkından (spread) net getiri hedeflenir.",
     plainTip:
@@ -261,15 +261,24 @@ export default function ViopRehberPage() {
       description="BIST Pay Vadeli (VİOP) kontrat mekaniklerini, PU30/NU70 + GVT/GKD strateji kurallarını ve stop-öncelikli kontrat/teminat hesabını sade Türkçe ile adım adım öğrenin ve canlı hesaplayın."
       actions={
         <div className="flex flex-wrap items-center gap-2">
-          <Link href="/lab" className="rsi-button">
-            Test Merkezi (/lab)
-          </Link>
           <Link href="/impulse-lab" className="rsi-button">
-            İtki & WFO Lab
+            İtki &amp; WFO Lab
           </Link>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a href="/index.html#rsipu30" className="rsi-button">
+            RSI Radarı
+          </a>
         </div>
       }
     >
+      {/* Quick-Jump Investor Navigation Pills */}
+      <nav aria-label="Rehber bölümleri" className="sticky top-0 z-10 -mx-1 mb-4 flex flex-wrap gap-2 rounded-xl border border-[#233043] bg-[#0b1320]/90 p-2 backdrop-blur">
+        <a href="#viop-calculator-section" className="rsi-button text-xs">🧮 Hesaplayıcı</a>
+        <a href="#spot-vs-viop" className="rsi-button text-xs">Spot vs VİOP</a>
+        <a href="#strategy-playbooks" className="rsi-button text-xs">Oyun Planları</a>
+        <a href="#viop-mistakes-checklist" className="rsi-button text-xs">Sık Hatalar</a>
+        <a href="#plain-turkish-glossary" className="rsi-button text-xs">Sözlük</a>
+      </nav>
       {/* 3-Step Plain Turkish Orientation Banner */}
       <PlainGuideBanner
         storageKey="viop_rehber_intro"

@@ -117,9 +117,77 @@ document.addEventListener('DOMContentLoaded', () => {
     let rsiPu30Type = 'all';
     let rsiPu30LastData = null;
     let rsiPu30OpenSymbol = null;
+    let rsiPu30SearchQuery = '';
+    let rsiPu30ConfirmMode = 'all';
+    let rsiPu30SortMode = 'confirmed';
+    let rsiPu30ViewMode = 'cards';
+    let rsiPu30TimerId = null;
+
+    const rsiPu30Confirmed = document.getElementById('rsiPu30Confirmed');
+    const rsiPu30StatusText = document.getElementById('rsiPu30StatusText');
+    const rsiPu30Search = document.getElementById('rsiPu30Search');
+    const rsiPu30Sort = document.getElementById('rsiPu30Sort');
+    const rsiPu30ConfirmFilter = document.getElementById('rsiPu30ConfirmFilter');
+    const rsiPu30ViewToggle = document.getElementById('rsiPu30ViewToggle');
+    const rsiPu30TableWrap = document.getElementById('rsiPu30TableWrap');
+    const rsiPu30FibStrip = document.getElementById('rsiPu30FibStrip');
+
+    function getSignalTriggerInfo(s) {
+        const isNU = s.type === 'NU70' || s.trend === 'BEAR';
+        const lvl = s.saatlik_seviye || {};
+        const triggerObj = isNU ? s.guven_kiran_dip : s.guven_tazeleyen_tepe;
+        const triggerPrice = (triggerObj && triggerObj.price != null) ? triggerObj.price : lvl.seviye;
+        const isTriggered = Boolean(s.tetiklendi || lvl.kirildi);
+        return { isNU, lvl, triggerPrice, isTriggered };
+    }
+
+    function buildViopHref(s) {
+        const { isNU, triggerPrice } = getSignalTriggerInfo(s);
+        const side = isNU ? 'SHORT' : 'LONG';
+        const entry = triggerPrice != null ? Number(triggerPrice) : Number(s.last_close);
+        const p2 = s.tepe2 || s.dip2 || {};
+        let stop = s.stop_loss != null && Number.isFinite(Number(s.stop_loss))
+            ? Number(s.stop_loss)
+            : (p2.price != null ? Number(p2.price) * (isNU ? 1.025 : 0.975) : Number.NaN);
+        const params = new URLSearchParams({ symbol: String(s.symbol || ''), side });
+        if (Number.isFinite(entry) && entry > 0) params.set('entry', entry.toFixed(2));
+        if (Number.isFinite(stop) && stop > 0) params.set('stop', stop.toFixed(2));
+        return `/viop-rehber?${params.toString()}#viop-calculator-section`;
+    }
 
     function fmtTR(v, digits = 2) {
         return (v == null || isNaN(v)) ? '-' : Number(v).toLocaleString('tr-TR', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+    }
+
+    if (rsiPu30Search) {
+        rsiPu30Search.addEventListener('input', () => {
+            rsiPu30SearchQuery = rsiPu30Search.value.trim().toUpperCase();
+            if (rsiPu30LastData) renderRsiPu30(rsiPu30LastData);
+        });
+    }
+    if (rsiPu30Sort) {
+        rsiPu30Sort.addEventListener('change', () => {
+            rsiPu30SortMode = rsiPu30Sort.value;
+            if (rsiPu30LastData) renderRsiPu30(rsiPu30LastData);
+        });
+    }
+    if (rsiPu30ConfirmFilter) {
+        rsiPu30ConfirmFilter.querySelectorAll('[data-confirm-filter]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                rsiPu30ConfirmMode = btn.getAttribute('data-confirm-filter') || 'all';
+                rsiPu30ConfirmFilter.querySelectorAll('[data-confirm-filter]').forEach((b) => b.classList.toggle('active', b === btn));
+                if (rsiPu30LastData) renderRsiPu30(rsiPu30LastData);
+            });
+        });
+    }
+    if (rsiPu30ViewToggle) {
+        rsiPu30ViewToggle.querySelectorAll('[data-view]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+                rsiPu30ViewMode = btn.getAttribute('data-view') || 'cards';
+                rsiPu30ViewToggle.querySelectorAll('[data-view]').forEach((b) => b.classList.toggle('active', b === btn));
+                if (rsiPu30LastData) renderRsiPu30(rsiPu30LastData);
+            });
+        });
     }
 
     if (rsiPu30CloseModal) {
@@ -172,6 +240,17 @@ document.addEventListener('DOMContentLoaded', () => {
             rsiPu30Results.classList.add('hidden');
             rsiPu30Status.classList.remove('hidden');
             rsiPu30ScanBtn.disabled = true;
+            const startedAt = Date.now();
+            if (rsiPu30StatusText) {
+                rsiPu30StatusText.textContent = 'BIST100 hisseleri analiz ediliyor… (0 sn)';
+            }
+            if (rsiPu30TimerId) clearInterval(rsiPu30TimerId);
+            rsiPu30TimerId = setInterval(() => {
+                const sec = Math.floor((Date.now() - startedAt) / 1000);
+                if (rsiPu30StatusText) {
+                    rsiPu30StatusText.textContent = `BIST100 hisseleri analiz ediliyor… (${sec} sn)`;
+                }
+            }, 1000);
 
             try {
                 const scanOne = async (itv) => {
@@ -229,6 +308,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 rsiPu30ErrorMsg.textContent = error.message;
                 rsiPu30ErrorMsg.classList.remove('hidden');
             } finally {
+                if (rsiPu30TimerId) { clearInterval(rsiPu30TimerId); rsiPu30TimerId = null; }
                 rsiPu30Status.classList.add('hidden');
                 rsiPu30ScanBtn.disabled = false;
             }
@@ -238,157 +318,214 @@ document.addEventListener('DOMContentLoaded', () => {
     function renderRsiPu30(data) {
         if (!data) return;
         rsiPu30LastData = data;
-        let signals = data.signals || [];
+        let baseSignals = (data.signals || []).slice();
         if (rsiPu30Type === 'pu30') {
-            signals = signals.filter(s => s.type === 'PU30' || s.trend === 'BULL');
+            baseSignals = baseSignals.filter(s => s.type === 'PU30' || s.trend === 'BULL');
         } else if (rsiPu30Type === 'nu70') {
-            signals = signals.filter(s => s.type === 'NU70' || s.trend === 'BEAR');
+            baseSignals = baseSignals.filter(s => s.type === 'NU70' || s.trend === 'BEAR');
         }
 
-        rsiPu30Scanned.textContent = data.scanned != null ? data.scanned : '—';
-        rsiPu30Matched.textContent = signals.length;
-        rsiPu30Skipped.textContent = (!data.errors || data.errors.length === 0) ? '—' : data.errors.map(e => e.symbol).join(', ');
+        const confirmedCount = baseSignals.filter(s => getSignalTriggerInfo(s).isTriggered).length;
+        if (rsiPu30Scanned) rsiPu30Scanned.textContent = data.scanned != null ? data.scanned : '—';
+        if (rsiPu30Matched) rsiPu30Matched.textContent = baseSignals.length;
+        if (rsiPu30Confirmed) rsiPu30Confirmed.textContent = confirmedCount;
+        if (rsiPu30Skipped) rsiPu30Skipped.textContent = (!data.errors || data.errors.length === 0) ? '—' : data.errors.map(e => e.symbol).join(', ');
+
+        let signals = baseSignals.slice();
+        if (rsiPu30SearchQuery) {
+            signals = signals.filter(s => String(s.symbol || '').toUpperCase().includes(rsiPu30SearchQuery));
+        }
+        if (rsiPu30ConfirmMode === 'confirmed') {
+            signals = signals.filter(s => getSignalTriggerInfo(s).isTriggered);
+        } else if (rsiPu30ConfirmMode === 'pending') {
+            signals = signals.filter(s => !getSignalTriggerInfo(s).isTriggered);
+        }
+
+        const getRsiDeltaAbs = (s) => {
+            const p1 = s.tepe1 || s.dip1 || {};
+            const p2 = s.tepe2 || s.dip2 || {};
+            return Math.abs((Number(p2.rsi) || 0) - (Number(p1.rsi) || 0));
+        };
+        const getMovePct = (s) => {
+            const isNU = s.type === 'NU70' || s.trend === 'BEAR';
+            return Number(isNU ? s.pullback_pct : s.bounce_pct) || 0;
+        };
+        signals.sort((a, b) => {
+            if (rsiPu30SortMode === 'newest') {
+                return (Number(a.bars_since_confirm) || 0) - (Number(b.bars_since_confirm) || 0);
+            }
+            if (rsiPu30SortMode === 'bounce') {
+                return getMovePct(b) - getMovePct(a);
+            }
+            if (rsiPu30SortMode === 'rsi') {
+                return getRsiDeltaAbs(b) - getRsiDeltaAbs(a);
+            }
+            const ca = getSignalTriggerInfo(a).isTriggered ? 1 : 0;
+            const cb = getSignalTriggerInfo(b).isTriggered ? 1 : 0;
+            if (cb !== ca) return cb - ca;
+            return (Number(a.bars_since_confirm) || 0) - (Number(b.bars_since_confirm) || 0);
+        });
+
+        const showTable = rsiPu30ViewMode === 'table' && Boolean(rsiPu30TableWrap);
+        rsiPu30Grid.classList.toggle('hidden', showTable);
+        if (rsiPu30TableWrap) rsiPu30TableWrap.classList.toggle('hidden', !showTable);
 
         rsiPu30Grid.innerHTML = '';
+        if (rsiPu30TableWrap) rsiPu30TableWrap.innerHTML = '';
+
         if (signals.length === 0) {
-            rsiPu30Grid.innerHTML = `<p style="color:var(--text-muted); padding:2rem; text-align:center;">Seçili zaman diliminde (${rsiPu30Interval === 'all' ? 'TÜMÜ' : rsiPu30Interval.toUpperCase()}) bu filtrede uyumsuzluk sinyali bulunamadı.</p>`;
-        } else {
-            signals.forEach((s) => {
-                const isNU = s.type === 'NU70' || s.trend === 'BEAR';
-                const card = document.createElement('div');
-                card.className = 'card';
-                card.style.border = isNU ? '1px solid rgba(244, 63, 94, 0.4)' : '1px solid rgba(16, 185, 129, 0.4)';
+            const emptyHtml = `<p style="color:var(--text-muted); padding:2rem; text-align:center; grid-column:1/-1;">Seçili filtrede (${rsiPu30Interval === 'all' ? 'TÜMÜ' : rsiPu30Interval.toUpperCase()}) sinyal bulunamadı.</p>`;
+            if (showTable && rsiPu30TableWrap) rsiPu30TableWrap.innerHTML = emptyHtml;
+            else rsiPu30Grid.innerHTML = emptyHtml;
+            rsiPu30Results.classList.remove('hidden');
+            return;
+        }
 
-                const badgeBg = isNU ? 'rgba(244, 63, 94, 0.15)' : 'rgba(16, 185, 129, 0.15)';
-                const badgeColor = isNU ? '#f43f5e' : '#10b981';
-                const badgeText = isNU ? '🔴 NU70 (DÜŞÜŞ)' : '🟢 PU30 (YÜKSELİŞ)';
+        if (showTable && rsiPu30TableWrap) {
+            const rowsHtml = signals.map((s) => {
+                const { isNU, triggerPrice, isTriggered } = getSignalTriggerInfo(s);
                 const itvKey = s._interval || rsiPu30Interval;
-                const itvShort = { '15m': '15DK', '1h': '1S', '4h': '4S', '1d': 'G' }[itvKey] || String(itvKey).toUpperCase();
-                const barsText = `${itvShort} · ` + (s.bars_since_confirm === 0 ? "BU BAR" : `${s.bars_since_confirm || 0} BAR ÖNCE`);
-
+                const itvLabel = { '15m': '15 dk', '1h': '1 saat', '4h': '4 saat', '1d': 'Günlük' }[itvKey] || String(itvKey).toUpperCase();
                 const p1 = s.tepe1 || s.dip1 || {};
                 const p2 = s.tepe2 || s.dip2 || {};
-                const p1Label = isNU ? "1. Tepe (RSI > 70)" : "1. Dip (RSI < 30)";
-                const p2Label = isNU ? "2. Tepe (RSI < 70)" : "2. Dip (RSI > 30)";
-
-                const rsiChange = (p2.rsi || 0) - (p1.rsi || 0);
-                const rsiChangeText = (rsiChange >= 0 ? '+' : '') + fmtTR(rsiChange, 1);
-                const rsiColor = isNU ? '#f43f5e' : '#10b981';
-
-                const lvl = s.saatlik_seviye || {};
-                const triggerLevelObj = isNU ? s.guven_kiran_dip : s.guven_tazeleyen_tepe;
-                const triggerPriceVal = (triggerLevelObj && triggerLevelObj.price != null) ? triggerLevelObj.price : lvl.seviye;
-                const isTriggered = Boolean(s.tetiklendi || lvl.kirildi);
-                const is15m = itvKey === '15m';
-                const has1hConfirm = Boolean(
-                    s.cross_tf_confirmed ||
-                    (s.confluence_tier && !String(s.confluence_tier).includes('TRAP_15M')) ||
-                    (s.confluence_badge && (String(s.confluence_badge).includes('1S') || String(s.confluence_badge).includes('ÇİFT')))
-                );
-
-                const plainStructureText = isNU
-                    ? `Fiyat <strong>${fmtTR(p1.price)} ₺</strong> zirvesinden sonra <strong>${fmtTR(p2.price)} ₺</strong> seviyesinde ikinci tepeyi yaparken RSI <strong>${fmtTR(p1.rsi, 1)} → ${fmtTR(p2.rsi, 1)}</strong> düştü (alım gücü zayıfladı / yorulma).`
-                    : `Fiyat <strong>${fmtTR(p1.price)} ₺</strong> dibinden sonra <strong>${fmtTR(p2.price)} ₺</strong> seviyesinde ikinci dibi yoklarken RSI <strong>${fmtTR(p1.rsi, 1)} → ${fmtTR(p2.rsi, 1)}</strong> yükseldi (satış baskısı tükendi / güç toplama).`;
-
-                const plainTriggerText = triggerPriceVal != null
-                    ? (isTriggered
-                        ? (isNU
-                            ? `✅ <strong>Alt Zaman Dilimi GKD (${fmtTR(triggerPriceVal)} ₺) Kırıldı:</strong> Güven Kıran Dip aşağı geçildi; düşüş/kâr al teyidi aktif.`
-                            : `✅ <strong>Alt Zaman Dilimi GVT (${fmtTR(triggerPriceVal)} ₺) Aşıldı:</strong> Güven Tazeleyen Tepe yukarı geçildi; dönüş/alış teyidi aktif.`)
-                        : (isNU
-                            ? `⏳ <strong>Alt Zaman Dilimi GKD (${fmtTR(triggerPriceVal)} ₺) Bekleniyor:</strong> Henüz Güven Kıran Dip kırılmadı; kırılım olmadan erken şort/satış açma.`
-                            : `⏳ <strong>Alt Zaman Dilimi GVT (${fmtTR(triggerPriceVal)} ₺) Bekleniyor:</strong> Henüz Güven Tazeleyen Tepe aşılmadı; kırılım olmadan erken alışa atlama.`))
-                    : `⏳ <strong>Alt Zaman Dilimi Teyidi:</strong> Alt periyotta GVT/GKD ara tepe/dip yapısı oluşması bekleniyor; sadece uyumsuzluk göründü diye erken girilmez.`;
-
-                const plain15mNote = is15m
-                    ? (has1hConfirm
-                        ? `<div style="margin-top:0.35rem; color:#6ee7b7; font-weight:700;">🟢 15dk + 1S Onaylı: Saatlik (1S) yapı 15 dakikalık sinyali destekliyor; tek başına tuzak değil.</div>`
-                        : `<div style="margin-top:0.35rem; color:#fcd34d; font-weight:700;">⚠️ 15dk Tek Başına Tuzak (NU15/PU15): Saatlikte onay yokken öğlene kadar düşüp öğleden sonra yeni zirve yapabilir — VİOP'ta erken şort açma!</div>`)
-                    : `<div style="margin-top:0.35rem; color:#94a3b8;">🧮 <strong>VİOP Notu:</strong> 1 kontrat = 100 pay. GVT/GKD teyidi ve stop seviyesi netleşmeden kaldıraçlı pozisyon açmayın (<a href="/viop-rehber" style="color:#38bdf8; text-decoration:underline;">VİOP Rehberi</a>).</div>`;
-
-                const plainSummaryHtml = `
-                    <div style="font-size:0.74rem; color:#e2e8f0; margin-top:0.65rem; line-height:1.45; background:rgba(15,23,42,0.75); padding:0.55rem 0.65rem; border-radius:8px; border:1px solid rgba(56,189,248,0.3);">
-                        <div style="font-weight:800; color:#38bdf8; margin-bottom:0.25rem;">🗣️ Normal İnsan İçin Sade Türkçe Özeti &amp; VİOP Notu</div>
-                        <div>• <strong>1. → 2. ${isNU ? 'Tepe' : 'Dip'} Anlamı:</strong> ${plainStructureText}</div>
-                        <div style="margin-top:0.25rem;">• ${plainTriggerText}</div>
-                        ${plain15mNote}
-                    </div>
-                `;
-
-                const confluenceHtml = s.confluence_badge
-                    ? `<div style="font-size:0.75rem; font-weight:800; padding:0.3rem 0.6rem; border-radius:6px; margin-top:0.5rem; display:inline-block; background:${isNU ? 'rgba(244,63,94,0.18)' : 'rgba(16,185,129,0.18)'}; border:1px solid ${isNU ? '#f43f5e' : '#10b981'}; color:${isNU ? '#fda4af' : '#6ee7b7'};">
-                         ${s.confluence_badge}
-                       </div>`
-                    : '';
-
-                let dataStatusHtml = '';
-                if (s.data_status) {
-                    const st = String(s.data_status).toUpperCase();
-                    if (st === 'STALE') {
-                        dataStatusHtml = `<div style="font-size:0.7rem; color:#f59e0b; background:rgba(245,158,11,0.12); border:1px solid rgba(245,158,11,0.3); border-radius:4px; padding:0.25rem 0.5rem; margin-top:0.4rem;">⚠️ Veri Güncel Değil (STALE) ${s.data_updated_at ? '· ' + s.data_updated_at.substring(0, 16) : ''}</div>`;
-                    } else if (st === 'ERROR' || st === 'INSUFFICIENT_HISTORY') {
-                        dataStatusHtml = `<div style="font-size:0.7rem; color:#f43f5e; background:rgba(244,63,94,0.12); border:1px solid rgba(244,63,94,0.3); border-radius:4px; padding:0.25rem 0.5rem; margin-top:0.4rem;">⚠️ Veri Durumu: ${st}</div>`;
-                    } else if (st === 'FRESH' && s.data_updated_at) {
-                        dataStatusHtml = `<div style="font-size:0.68rem; color:var(--text-muted); margin-top:0.35rem;">🟢 Güncel: ${s.data_updated_at.substring(0, 16)}</div>`;
-                    }
-                }
-
-                const strategyHtml = s.strategy_action
-                    ? `<div style="font-size:0.75rem; color:#cbd5e1; margin-top:0.5rem; background:rgba(0,0,0,0.3); padding:0.4rem 0.6rem; border-radius:6px; border-left:3px solid ${isNU ? '#f43f5e' : '#10b981'};">
-                         💡 <strong>Semih Ersoy Stratejisi:</strong> ${s.strategy_action}
-                       </div>`
-                    : '';
-
-                card.innerHTML = `
-                    <div class="card-top">
-                        <div class="card-symbol" style="font-size:1.25rem; font-weight:900;">${s.symbol}</div>
-                        <div style="display:flex; gap:0.5rem; align-items:center;">
-                            <span class="card-badge" style="background:${badgeBg}; color:${badgeColor}; font-weight:800; border:1px solid ${badgeColor}40;">
-                                ${badgeText}
-                            </span>
-                            <span class="card-badge badge-violet">${barsText}</span>
-                        </div>
-                    </div>
-
-                    ${confluenceHtml}
-                    ${dataStatusHtml}
-
-                    <div class="target-val" style="margin-top:0.75rem; font-size:1.4rem;">${fmtTR(s.last_close)} ₺</div>
-                    
-                    <div class="dip-grid" style="margin-top:0.75rem;">
-                        <div class="target-item">
-                            <div class="target-label" style="color:var(--text-muted); font-size:0.75rem;">${p1Label}</div>
-                            <div class="target-val" style="font-size:0.95rem;">${fmtTR(p1.price)} ₺ / RSI ${fmtTR(p1.rsi, 1)}</div>
-                            <div style="font-size:0.7rem; color:var(--text-muted); margin-top:0.2rem;">${p1.date || '-'}</div>
-                        </div>
-                        <div class="target-item">
-                            <div class="target-label" style="color:var(--text-muted); font-size:0.75rem;">${p2Label}</div>
-                            <div class="target-val" style="font-size:0.95rem; color:${badgeColor};">${fmtTR(p2.price)} ₺ / RSI ${fmtTR(p2.rsi, 1)}</div>
-                            <div style="font-size:0.7rem; color:var(--text-muted); margin-top:0.2rem;">${p2.date || '-'}</div>
-                        </div>
-                    </div>
-
-                    <div style="display:flex; justify-content:space-between; margin-top:0.75rem; font-size:0.85rem; font-weight:700;">
-                        <span style="color:${rsiColor};">RSI: ${rsiChangeText}</span>
-                        <span style="color:var(--accent);">${isNU ? 'Düzeltme: -%' + fmtTR(s.pullback_pct, 1) : 'Tepki: +%' + fmtTR(s.bounce_pct, 1)}</span>
-                    </div>
-
-                    ${strategyHtml}
-
-                    ${plainSummaryHtml}
-
-                    ${s.explanation ? `<div style="font-size:0.75rem; color:#94a3b8; margin-top:0.6rem; line-height:1.3; background:rgba(0,0,0,0.25); padding:0.4rem; border-radius:6px;">${s.explanation}</div>` : ''}
-
-                    <button class="btn-chart" data-symbol="${s.symbol}" style="margin-top:0.75rem; width:100%;">Grafiği incele</button>
-                `;
-
-                const chartBtn = card.querySelector('.btn-chart');
-                if (chartBtn) {
-                    chartBtn.addEventListener('click', () => openRsiPu30Chart(s.symbol, itvKey));
-                }
-                rsiPu30Grid.appendChild(card);
+                const movePct = isNU ? `-%${fmtTR(s.pullback_pct, 1)}` : `+%${fmtTR(s.bounce_pct, 1)}`;
+                const trigLabel = triggerPrice != null
+                    ? `${isTriggered ? '✅' : '⏳'} ${fmtTR(triggerPrice)} ₺`
+                    : '⏳ Bekleniyor';
+                const statusBadge = isTriggered
+                    ? `<span class="rsi-pill rsi-pill-ok">✅ ${isNU ? 'GKD Kırıldı' : 'GVT Aşıldı'}</span>`
+                    : `<span class="rsi-pill rsi-pill-wait">⏳ Teyit Bekliyor</span>`;
+                return `
+                    <tr>
+                        <td><strong>${s.symbol}</strong></td>
+                        <td>${itvLabel} · ${s.bars_since_confirm === 0 ? 'Bu bar' : `${s.bars_since_confirm || 0} bar`}</td>
+                        <td><span class="rsi-pill ${isNU ? 'rsi-pill-nu' : 'rsi-pill-pu'}">${isNU ? '🔴 NU70' : '🟢 PU30'}</span></td>
+                        <td>${statusBadge}</td>
+                        <td><strong>${fmtTR(s.last_close)} ₺</strong></td>
+                        <td>${fmtTR(p1.rsi, 1)} → ${fmtTR(p2.rsi, 1)}</td>
+                        <td>${trigLabel}</td>
+                        <td style="color:${isNU ? '#fda4af' : '#6ee7b7'};font-weight:700;">${movePct}</td>
+                        <td>
+                            <div style="display:flex;gap:6px;align-items:center;">
+                                <button type="button" class="rsi-filter-btn active btn-chart-row" data-symbol="${s.symbol}" data-itv="${itvKey}">Grafik</button>
+                                <a class="rsi-viop-btn" style="padding:5px 8px;font-size:11px;" href="${buildViopHref(s)}">VİOP</a>
+                            </div>
+                        </td>
+                    </tr>`;
+            }).join('');
+            rsiPu30TableWrap.innerHTML = `
+                <table class="rsi-signal-table">
+                    <thead>
+                        <tr>
+                            <th>Hisse</th>
+                            <th>Periyot</th>
+                            <th>Yön</th>
+                            <th>Teyit</th>
+                            <th>Fiyat</th>
+                            <th>RSI (1 → 2)</th>
+                            <th>GVT / GKD</th>
+                            <th>Hareket</th>
+                            <th>İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody>${rowsHtml}</tbody>
+                </table>`;
+            rsiPu30TableWrap.querySelectorAll('.btn-chart-row').forEach((btn) => {
+                btn.addEventListener('click', () => openRsiPu30Chart(btn.getAttribute('data-symbol'), btn.getAttribute('data-itv')));
             });
+            rsiPu30Results.classList.remove('hidden');
+            return;
         }
+
+        signals.forEach((s) => {
+            const { isNU, triggerPrice, isTriggered } = getSignalTriggerInfo(s);
+            const itvKey = s._interval || rsiPu30Interval;
+            const itvLabel = { '15m': '15 dk', '1h': '1 saat', '4h': '4 saat', '1d': 'Günlük' }[itvKey] || String(itvKey).toUpperCase();
+            const barsText = s.bars_since_confirm === 0 ? 'Bu bar' : `${s.bars_since_confirm || 0} bar önce`;
+
+            const p1 = s.tepe1 || s.dip1 || {};
+            const p2 = s.tepe2 || s.dip2 || {};
+            const rsiChange = (Number(p2.rsi) || 0) - (Number(p1.rsi) || 0);
+            const rsiChangeText = (rsiChange >= 0 ? '+' : '') + fmtTR(rsiChange, 1);
+            const moveText = isNU ? `Düzeltme: -%${fmtTR(s.pullback_pct, 1)}` : `Tepki: +%${fmtTR(s.bounce_pct, 1)}`;
+            const is15m = itvKey === '15m';
+            const has1hConfirm = Boolean(
+                s.cross_tf_confirmed ||
+                (s.confluence_tier && !String(s.confluence_tier).includes('TRAP_15M')) ||
+                (s.confluence_badge && (String(s.confluence_badge).includes('1S') || String(s.confluence_badge).includes('ÇİFT')))
+            );
+
+            const confirmPill = isTriggered
+                ? `<span class="rsi-pill rsi-pill-ok">✅ ${isNU ? 'GKD Kırıldı' : 'GVT Aşıldı'}</span>`
+                : `<span class="rsi-pill rsi-pill-wait">⏳ ${isNU ? 'GKD' : 'GVT'} Bekliyor</span>`;
+            const trapPill = is15m
+                ? (has1hConfirm
+                    ? `<span class="rsi-pill rsi-pill-ok">1S Onaylı</span>`
+                    : `<span class="rsi-pill rsi-pill-trap">⚠️ 15dk Tuzak Riski</span>`)
+                : '';
+
+            const summaryOneLine = isNU
+                ? (isTriggered
+                    ? `Satış teyidi aktif: ${fmtTR(triggerPrice)} ₺ GKD kırıldı. RSI ${fmtTR(p1.rsi, 1)} → ${fmtTR(p2.rsi, 1)} zayıfladı.`
+                    : `RSI ${fmtTR(p1.rsi, 1)} → ${fmtTR(p2.rsi, 1)} geriledi; ${triggerPrice != null ? `<strong>${fmtTR(triggerPrice)} ₺</strong> GKD kırılmadan` : 'GKD kırılmadan'} erken satış/şort açma.`)
+                : (isTriggered
+                    ? `Alış teyidi aktif: ${fmtTR(triggerPrice)} ₺ GVT aşıldı. RSI ${fmtTR(p1.rsi, 1)} → ${fmtTR(p2.rsi, 1)} güçlendi.`
+                    : `RSI ${fmtTR(p1.rsi, 1)} → ${fmtTR(p2.rsi, 1)} toparlandı; ${triggerPrice != null ? `<strong>${fmtTR(triggerPrice)} ₺</strong> GVT aşılmadan` : 'GVT aşılmadan'} erken alışa atlama.`);
+
+            const detailParts = [];
+            if (s.confluence_badge) detailParts.push(`<p><strong>Uyum:</strong> ${s.confluence_badge}</p>`);
+            if (s.strategy_action) detailParts.push(`<p><strong>Strateji Notu:</strong> ${s.strategy_action}</p>`);
+            if (s.explanation) detailParts.push(`<p>${s.explanation}</p>`);
+            if (is15m && !has1hConfirm) detailParts.push(`<p style="color:#fcd34d;"><strong>⚠️ 15dk Kuralı:</strong> Saatlikte onay yokken öğlene kadar düşüp öğleden sonra yeni zirve yapabilir.</p>`);
+            if (s.data_status && String(s.data_status).toUpperCase() === 'STALE') {
+                detailParts.push(`<p style="color:#f59e0b;"><strong>Veri Uyarısı:</strong> Güncel değil (${s.data_updated_at ? s.data_updated_at.substring(0, 16) : ''})</p>`);
+            }
+
+            const card = document.createElement('div');
+            card.className = `rsi-inv-card ${isNU ? 'is-nu70' : 'is-pu30'}${isTriggered ? ' is-confirmed' : ''}`;
+            card.innerHTML = `
+                <div class="rsi-inv-head">
+                    <div class="rsi-inv-title-group">
+                        <div class="rsi-inv-symbol-row">
+                            <span class="rsi-inv-symbol">${s.symbol}</span>
+                            <span class="rsi-pill ${isNU ? 'rsi-pill-nu' : 'rsi-pill-pu'}">${isNU ? '🔴 NU70 SAT' : '🟢 PU30 AL'}</span>
+                        </div>
+                        <span class="rsi-inv-meta">${itvLabel} · ${barsText}${s.data_updated_at ? ' · ' + s.data_updated_at.substring(0, 16) : ''}</span>
+                    </div>
+                    <div class="rsi-inv-price-box">
+                        <div class="rsi-inv-price">${fmtTR(s.last_close)} ₺</div>
+                        <div class="rsi-inv-pct" style="color:${isNU ? '#fda4af' : '#6ee7b7'};">${moveText}</div>
+                    </div>
+                </div>
+
+                <div class="rsi-inv-badges">
+                    ${confirmPill}
+                    ${trapPill}
+                </div>
+
+                <div class="rsi-inv-metrics">
+                    <div class="rsi-inv-metric"><span>${isNU ? '1. Tepe' : '1. Dip'}</span><strong>${fmtTR(p1.price)} ₺</strong></div>
+                    <div class="rsi-inv-metric"><span>${isNU ? '2. Tepe' : '2. Dip'}</span><strong>${fmtTR(p2.price)} ₺</strong></div>
+                    <div class="rsi-inv-metric"><span>RSI Değişim</span><strong style="color:${isNU ? '#fda4af' : '#6ee7b7'};">${rsiChangeText}</strong></div>
+                    <div class="rsi-inv-metric"><span>${isNU ? 'GKD Eşiği' : 'GVT Eşiği'}</span><strong>${triggerPrice != null ? fmtTR(triggerPrice) + ' ₺' : 'Bekleniyor'}</strong></div>
+                </div>
+
+                <p class="rsi-inv-summary">${summaryOneLine}</p>
+
+                ${detailParts.length ? `<details class="rsi-card-details"><summary>Detaylı strateji notu</summary>${detailParts.join('')}</details>` : ''}
+
+                <div class="rsi-inv-actions">
+                    <button type="button" class="btn-chart" data-symbol="${s.symbol}">📈 Grafiği İncele</button>
+                    <a class="rsi-viop-btn" href="${buildViopHref(s)}">🧮 VİOP Hesapla</a>
+                </div>
+            `;
+
+            const chartBtn = card.querySelector('.btn-chart');
+            if (chartBtn) {
+                chartBtn.addEventListener('click', () => openRsiPu30Chart(s.symbol, itvKey));
+            }
+            rsiPu30Grid.appendChild(card);
+        });
         rsiPu30Results.classList.remove('hidden');
     }
 
@@ -499,6 +636,7 @@ document.addEventListener('DOMContentLoaded', () => {
             : (itv === '1h' ? '1 Saatlik (1s)' : (itv === '4h' ? '4 Saatlik (4s)' : 'Günlük (1g)'));
         rsiPu30ChartTitle.textContent = `${symbol} — Semih Ersoy Uyumsuzluk & Formasyon Çizgileri (${intervalLabel})`;
         rsiPu30SignalInfo.innerHTML = '<p style="color:var(--text-muted);">Yükleniyor...</p>';
+        if (rsiPu30FibStrip) { rsiPu30FibStrip.innerHTML = ''; rsiPu30FibStrip.classList.add('hidden'); }
         rsiPu30Modal.classList.remove('hidden');
         const modalContent = rsiPu30Modal.querySelector('.modal-content') || rsiPu30Modal;
         let legendEl = rsiPu30Modal.querySelector('[data-rsi-legend]');
@@ -745,18 +883,30 @@ document.addEventListener('DOMContentLoaded', () => {
                         }
                     }
 
-                    // 4. Fibonacci Seviyeleri (Fotoğraftaki Bordo/Kırmızı Çizgiler)
-                    if (sig.fibonacci_levels && sig.fibonacci_levels.length > 0) {
-                        sig.fibonacci_levels.forEach(fibo => {
-                            rsiPu30PriceLines.push(rsiPu30CandleSeries.createPriceLine({
-                                price: fibo.price,
-                                color: fibo.color || (isNU ? 'rgba(244,63,94,0.65)' : 'rgba(16,185,129,0.65)'),
-                                lineWidth: 1,
-                                lineStyle: LightweightCharts.LineStyle.SparseDotted,
-                                axisLabelVisible: true,
-                                title: `${fibo.label}: ${fmtTR(fibo.price)} ₺`
-                            }));
-                        });
+                    // 4. Fibonacci Seviyeleri: mumların üstünde etiket çakışması yaratmaması için
+                    // ince kılavuz çizgisi çizilip etiketler grafik altındaki KPI şeridinde gösterilir.
+                    if (rsiPu30FibStrip) {
+                        if (sig.fibonacci_levels && sig.fibonacci_levels.length > 0) {
+                            const fibCards = sig.fibonacci_levels.map(fibo => {
+                                const c = fibo.color || (isNU ? '#fda4af' : '#6ee7b7');
+                                return `<div class="rsi-fib-pill"><span>${fibo.label}</span><strong style="color:${c};">${fmtTR(fibo.price)} ₺</strong></div>`;
+                            }).join('');
+                            rsiPu30FibStrip.innerHTML = `<div class="rsi-fib-strip-title">Fibonacci Hedef &amp; Seviye Tablosu (mumları kapatmamak için aşağı taşındı)</div><div class="rsi-fib-grid">${fibCards}</div>`;
+                            rsiPu30FibStrip.classList.remove('hidden');
+                            sig.fibonacci_levels.forEach(fibo => {
+                                rsiPu30PriceLines.push(rsiPu30CandleSeries.createPriceLine({
+                                    price: fibo.price,
+                                    color: fibo.color || (isNU ? 'rgba(244,63,94,0.45)' : 'rgba(16,185,129,0.45)'),
+                                    lineWidth: 1,
+                                    lineStyle: LightweightCharts.LineStyle.SparseDotted,
+                                    axisLabelVisible: false,
+                                    title: ''
+                                }));
+                            });
+                        } else {
+                            rsiPu30FibStrip.innerHTML = '';
+                            rsiPu30FibStrip.classList.add('hidden');
+                        }
                     }
 
                     // 5. RSI Uyumsuzluk Trend Çizgisi (Semih Ersoy TradingView Mavi Trend Çizgisi)

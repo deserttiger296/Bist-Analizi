@@ -172,6 +172,39 @@ export function ViopCalculator({
     syncFromPreset,
   ]);
 
+  // Allow deep-linking from RSI Radarı stock cards (/viop-rehber?symbol=THYAO&side=LONG&entry=...&stop=...)
+  useEffect(() => {
+    if (signalPreset || typeof window === "undefined") return;
+    const params = new URLSearchParams(window.location.search);
+    const qSymbol = params.get("symbol");
+    const qSide = (params.get("side") || params.get("direction") || "").toUpperCase();
+    const qEntry = parseDecimal(params.get("entry") || "");
+    const qStop = parseDecimal(params.get("stop") || "");
+    const qTarget1r = parseDecimal(params.get("target1r") || "");
+    const qTarget2r = parseDecimal(params.get("target2r") || "");
+    if (!qSymbol && !Number.isFinite(qEntry)) return;
+
+    const cleanSym = (qSymbol || "THYAO").replace(/\.IS$/i, "").toUpperCase();
+    if (/^[A-Z0-9]{2,12}$/.test(cleanSym)) {
+      setSymbol(cleanSym);
+    }
+    if (qSide === "LONG" || qSide === "SHORT") {
+      setDirection(qSide);
+    }
+    if (Number.isFinite(qEntry) && qEntry > 0) {
+      setEntryPriceInput(formatInputNumber(qEntry));
+    }
+    if (Number.isFinite(qStop) && qStop > 0) {
+      setStopPriceInput(formatInputNumber(qStop));
+    }
+    if (Number.isFinite(qTarget1r) && qTarget1r > 0) {
+      setTarget1rInput(formatInputNumber(qTarget1r));
+    }
+    if (Number.isFinite(qTarget2r) && qTarget2r > 0) {
+      setTarget2rInput(formatInputNumber(qTarget2r));
+    }
+  }, [signalPreset]);
+
   useEffect(() => {
     if (!onClose) return;
     const onKeyDown = (event: KeyboardEvent) => {

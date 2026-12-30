@@ -613,7 +613,13 @@ export function buildViopOrderSteps(
     step2Detail = `${formatNumber(input.entryPrice)} ₺ giriş seviyesinin alt periyot mum kapanışıyla onaylandığını ve derinlik/makasın uygun olduğunu doğrulayın.`;
   }
 
-  const step3Detail = `${plan.suggestedContracts} kontrat ${directionAction} limit emri planlayın. Bloke başlangıç teminatı ${formatMoney(plan.requiredMarginTry)}, Takasbank %100 gün sonu sürdürme sınırı ${formatMoney(plan.maintenanceMarginTotalTry)} (%75 gün içi uyarı ${formatMoney(plan.intradayWarning75PerContractTry * plan.suggestedContracts)}), serbest teminat yedeği ${formatMoney(plan.freeMarginBufferTry)}, efektif kaldıraç ${formatNumber(plan.effectiveLeverage, 2)}x (${plan.leverageWarning}).`;
+  const leverageLabelTr =
+    plan.leverageWarning === "SAFE"
+      ? "GÜVENLİ"
+      : plan.leverageWarning === "MODERATE"
+      ? "ORTA RİSK"
+      : "YÜKSEK RİSK";
+  const step3Detail = `${plan.suggestedContracts} kontrat ${directionAction} limit emri planlayın. Bloke başlangıç teminatı ${formatMoney(plan.requiredMarginTry)}, Takasbank %100 gün sonu sürdürme sınırı ${formatMoney(plan.maintenanceMarginTotalTry)} (%75 gün içi uyarı ${formatMoney(plan.intradayWarning75PerContractTry * plan.suggestedContracts)}), serbest teminat yedeği ${formatMoney(plan.freeMarginBufferTry)}, efektif kaldıraç ${formatNumber(plan.effectiveLeverage, 2)}x (${leverageLabelTr}).`;
 
   const step4Detail = `Pozisyon açılır açılmaz ${formatNumber(input.stopPrice)} ₺ seviyesine şartlı iptal stopu (Stop-Loss) tanımlayın. Stop tetiklenirse tahmini brüt kayıp ${formatMoney(plan.riskLossTry)} (komisyon ≈ ${formatMoney(plan.estCommissionTry)}) ile risk bütçesi içinde kalır.`;
 

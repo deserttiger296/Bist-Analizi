@@ -4,14 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>RSI Analizi | RSI Radarı</title>
-    <link rel="stylesheet" href="/static/style.css?v=20261115-brand1">
+    <link rel="stylesheet" href="/static/style.css?v=20261230-ui2">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;800&family=JetBrains+Mono:wght@400;700&display=swap" rel="stylesheet">
     <!-- TradingView Lightweight Charts -->
     <script src="https://unpkg.com/lightweight-charts/dist/lightweight-charts.standalone.production.js"></script>
-    <link rel="stylesheet" href="/static/strategy-pages.css?v=20261115-brand1">
+    <link rel="stylesheet" href="/static/strategy-pages.css?v=20261230-ui2">
 <link rel="icon" href="/static/rsi-mark.svg" type="image/svg+xml">
-<link rel="stylesheet" href="/static/app-shell.css?v=20261115-brand1">
-<link rel="stylesheet" href="/static/workspace.css?v=20261115-workspace2">
+<link rel="stylesheet" href="/static/app-shell.css?v=20261230-ui2">
+<link rel="stylesheet" href="/static/workspace.css?v=20261230-ui2">
 </head>
 <body class="rsi-app rsi-static" data-menu-open="false">
     
@@ -42,7 +42,7 @@
         <header class="rsi-topbar">
             <button class="rsi-menu-button" id="rsi-menu-toggle" aria-label="Menüyü aç" aria-controls="rsi-sidebar" aria-expanded="false" type="button"><svg class="rsi-icon" aria-hidden="true"><use href="/static/rsi-icons.svg#menu"></use></svg></button>
             <div class="rsi-breadcrumb"><span>Çalışma alanı</span><span>/</span><strong data-page-name>RSI Radarı</strong></div>
-            <div class="rsi-header-actions"><span class="rsi-environment">BIST · ARAŞTIRMA</span><a class="rsi-help-link" href="/lab"><svg class="rsi-icon" aria-hidden="true"><use href="/static/rsi-icons.svg#shield"></use></svg>Test Merkezi</a></div>
+            <div class="rsi-header-actions"><span class="rsi-environment">BIST · ARAŞTIRMA</span><a class="rsi-help-link" href="/viop-rehber"><svg class="rsi-icon" aria-hidden="true"><use href="/static/rsi-icons.svg#file"></use></svg>VİOP Rehberi</a></div>
         </header>
 <div class="rsi-content rsi-workspace">
         <div id="classic-system-container" role="tabpanel">
@@ -61,17 +61,21 @@
 
         <!-- RSI PU30 & NU70 -->
         <section id="rsipu30" class="view-section active">
-            <div class="rsi-page-intro">
-                <div><span class="rsi-eyebrow">RSI ANALİZİ · ÇALIŞMA ALANINIZ</span><h1>Piyasayı daha net okuyun.</h1><p>RSI uyumsuzluklarını bulun, zaman dilimlerini karşılaştırın ve stratejilerinizi aynı çalışma alanında doğrulayın.</p></div>
-                <span class="rsi-method-badge">Kapanmış mumlarla analiz</span>
+            <div class="rsi-compact-intro">
+                <div>
+                    <span class="rsi-eyebrow">RSI ANALİZİ · YATIRIMCI KOKPİTİ</span>
+                    <h1>RSI Radarı</h1>
+                    <p>BIST100 PU30 (Alış) ve NU70 (Satış) uyumsuzluklarını kapanmış mum ve alt periyot teyidiyle saniyeler içinde filtreleyin.</p>
+                </div>
+                <div class="rsi-quick-pills">
+                    <span class="rsi-method-badge">Kapanmış mumlarla analiz</span>
+                    <a class="rsi-pill-link" href="/mtf-lab.html">MTF Strateji Lab</a>
+                    <a class="rsi-pill-link" href="/impulse-lab">İtki &amp; WFO Lab</a>
+                    <a class="rsi-pill-link" href="/viop-rehber">VİOP Rehberi</a>
+                </div>
             </div>
-            <nav class="rsi-system-cards" aria-label="Hızlı başlangıç">
-                <a class="rsi-system-card is-current" href="/index.html#rsipu30" aria-current="page"><span class="rsi-card-icon"><svg class="rsi-icon" aria-hidden="true"><use href="/static/rsi-icons.svg#activity"></use></svg></span><div><strong>RSI Radarı</strong><small>PU30 ve NU70 uyumsuzluklarını tarayın.</small></div><svg class="rsi-icon" aria-hidden="true"><use href="/static/rsi-icons.svg#arrow"></use></svg></a>
-                <a class="rsi-system-card" href="/mtf-lab.html"><span class="rsi-card-icon"><svg class="rsi-icon" aria-hidden="true"><use href="/static/rsi-icons.svg#layers"></use></svg></span><div><strong>MTF Strateji Lab</strong><small>Birden fazla zaman diliminde inceleyin.</small></div><svg class="rsi-icon" aria-hidden="true"><use href="/static/rsi-icons.svg#arrow"></use></svg></a>
-                <a class="rsi-system-card" href="/lab"><span class="rsi-card-icon"><svg class="rsi-icon" aria-hidden="true"><use href="/static/rsi-icons.svg#shield"></use></svg></span><div><strong>Test Merkezi</strong><small>Kuralları ve sistem uyumunu doğrulayın.</small></div><svg class="rsi-icon" aria-hidden="true"><use href="/static/rsi-icons.svg#arrow"></use></svg></a>
-            </nav>
             <div class="rsi-scan-panel">
-            <div class="rsi-scan-heading"><div><h2>BIST100 RSI taraması</h2><p>Periyodu ve sinyal türünü seçin. Sonuçlardan hisse grafiğine geçin.</p></div><span class="rsi-universe-tag">BIST100</span></div>
+            <div class="rsi-scan-heading"><div><h2>BIST100 RSI taraması</h2><p>Periyodu ve sinyal türünü seçin; sonuçları teyit durumuna göre filtreleyip doğrudan grafiğe veya VİOP hesabına geçin.</p></div><span class="rsi-universe-tag">BIST100</span></div>
             <div class="rsi-scan-controls">
                 <div><span class="rsi-control-label">ZAMAN DİLİMİ</span>
                 <div class="interval-toggle" id="rsiPu30IntervalToggle" role="group" aria-label="Zaman dilimi">
@@ -93,27 +97,45 @@
 
             <div id="rsiPu30Status" class="alert-box hidden">
                 <div class="loader"></div>
-                <p>RSI PU30 motoru BIST100'deki tüm hisseleri tarıyor...</p>
+                <p id="rsiPu30StatusText">BIST100 hisseleri analiz ediliyor…</p>
             </div>
             <div id="rsiPu30ErrorMsg" class="error hidden" role="alert"></div>
-            <div class="rsi-empty"><div class="rsi-empty-visual"><svg class="rsi-icon" aria-hidden="true"><use href="/static/rsi-icons.svg#radar"></use></svg></div><h3>İlk taramanızı başlatın</h3><p>Seçtiğiniz periyotta BIST100 hisselerini inceleyin.<br>Bulunan uyumsuzluklar ve grafikler burada listelenecek.</p></div>
+            <div class="rsi-empty"><div class="rsi-empty-visual"><svg class="rsi-icon" aria-hidden="true"><use href="/static/rsi-icons.svg#radar"></use></svg></div><h3>İlk taramanızı başlatın</h3><p>Seçtiğiniz periyotta BIST100 hisselerini inceleyin.<br>Onaylı GVT/GKD fırsatları ve grafikler burada listelenecek.</p></div>
 
             <div id="rsiPu30Results" class="hidden">
-                <div class="target-grid" style="margin-top: 0; margin-bottom: 2rem;">
-                    <div class="target-item">
-                        <div class="target-label">Taranan</div>
-                        <div class="target-val" id="rsiPu30Scanned">-</div>
+                <div class="rsi-summary-bar">
+                    <div class="rsi-summary-kpi"><span>Taranan</span><strong id="rsiPu30Scanned">-</strong></div>
+                    <div class="rsi-summary-kpi rsi-kpi-accent"><span>Aktif Sinyal</span><strong id="rsiPu30Matched">-</strong></div>
+                    <div class="rsi-summary-kpi rsi-kpi-ok"><span>Teyitli (GVT/GKD)</span><strong id="rsiPu30Confirmed">-</strong></div>
+                    <div class="rsi-summary-kpi rsi-kpi-muted"><span>Atlanan</span><strong id="rsiPu30Skipped">-</strong></div>
+                </div>
+
+                <div class="rsi-viop-strip">
+                    <span>🧮 <strong>VİOP Notu:</strong> 1 kontrat = 100 pay. GVT/GKD teyidi ve stop seviyesi netleşmeden kaldıraçlı pozisyon açmayın.</span>
+                    <a href="/viop-rehber">VİOP &amp; Strateji Rehberi →</a>
+                </div>
+
+                <div class="rsi-results-toolbar" id="rsiPu30Toolbar">
+                    <input type="search" id="rsiPu30Search" class="rsi-search-input" placeholder="Hisse ara (ör. THYAO, GARAN)…" autocomplete="off" aria-label="Hisse ara">
+                    <div class="rsi-filter-pills" id="rsiPu30ConfirmFilter" role="group" aria-label="Teyit durumu filtresi">
+                        <button type="button" class="rsi-filter-btn active" data-confirm-filter="all">Tümü</button>
+                        <button type="button" class="rsi-filter-btn" data-confirm-filter="confirmed">✅ Teyitli (GVT/GKD)</button>
+                        <button type="button" class="rsi-filter-btn" data-confirm-filter="pending">⏳ Teyit Bekleyen</button>
                     </div>
-                    <div class="target-item">
-                        <div class="target-label">Aktif Sinyal</div>
-                        <div class="target-val" style="color:#a78bfa;" id="rsiPu30Matched">-</div>
-                    </div>
-                    <div class="target-item">
-                        <div class="target-label">Atlanan</div>
-                        <div class="target-val" style="font-size:0.85rem; color: var(--text-muted);" id="rsiPu30Skipped">-</div>
+                    <select id="rsiPu30Sort" class="rsi-sort-select" aria-label="Sıralama">
+                        <option value="confirmed">Sırala: Önce Teyitliler</option>
+                        <option value="newest">Sırala: En Yeni Bar</option>
+                        <option value="bounce">Sırala: Tepki / Düzeltme %</option>
+                        <option value="rsi">Sırala: RSI Farkı</option>
+                    </select>
+                    <div class="rsi-view-toggle" id="rsiPu30ViewToggle" role="group" aria-label="Görünüm modu">
+                        <button type="button" class="rsi-filter-btn active" data-view="cards">Kartlar</button>
+                        <button type="button" class="rsi-filter-btn" data-view="table">Tablo</button>
                     </div>
                 </div>
-                <div id="rsiPu30Grid" class="cards-grid"></div>
+
+                <div id="rsiPu30Grid" class="cards-grid rsi-investor-grid"></div>
+                <div id="rsiPu30TableWrap" class="workspace-table-wrap hidden"></div>
             </div>
             </div>
             <div class="rsi-rule-note"><svg class="rsi-icon" aria-hidden="true"><use href="/static/rsi-icons.svg#activity"></use></svg><p><strong>Uyumsuzluk nasıl okunur?</strong> Semih Murat Ersoy kurallarına göre PU30: ilk dipte RSI &lt; 30, ikinci dipte RSI &gt; 30. NU70: ilk tepede RSI &gt; 70, ikinci tepede RSI &lt; 70. Fiyat ve kapanmış mum teyidiyle birlikte değerlendirilir.</p></div>
@@ -129,18 +151,19 @@
 
     <!-- RSI PU30 Chart Modal -->
     <div id="rsiPu30Modal" class="modal hidden">
-        <div class="modal-content" style="max-width: 1100px;">
+        <div class="modal-content rsi-modal-scrollable" style="max-width: 1120px;">
             <div class="modal-header">
                 <h3 id="rsiPu30ChartTitle">RSI PU30 Uyumsuzluk Grafiği</h3>
                 <button id="rsiPu30CloseModal" class="close-btn" aria-label="Uyumsuzluk grafiğini kapat">&times;</button>
             </div>
-            <div id="rsiPu30SignalInfo" class="dip-grid" style="margin-top: 0; margin-bottom: 1.5rem;"></div>
+            <div id="rsiPu30SignalInfo" class="dip-grid" style="margin-top: 0; margin-bottom: 1rem;"></div>
             <div id="rsiPu30PriceChart" style="width: 100%; height: 320px;"></div>
-            <div id="rsiPu30RsiChart" style="width: 100%; height: 160px; margin-top: 4px;"></div>
+            <div id="rsiPu30RsiChart" style="width: 100%; height: 150px; margin-top: 6px;"></div>
+            <div id="rsiPu30FibStrip" class="rsi-fib-strip hidden"></div>
         </div>
     </div>
 
-    <script src="/static/app.js?v=20261115-brand1"></script>
-<script src="/static/app-shell.js?v=20261115-brand1"></script>
+    <script src="/static/app.js?v=20261230-ui2"></script>
+<script src="/static/app-shell.js?v=20261230-ui2"></script>
 </body>
 </html>
