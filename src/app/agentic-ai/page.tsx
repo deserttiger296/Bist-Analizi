@@ -38,13 +38,14 @@ export default function AgenticAiPage() {
 
   useEffect(() => {
     if (typeof window !== "undefined") {
-      const sym = (new URLSearchParams(window.location.search).get("symbol") || "")
-        .trim()
-        .toUpperCase()
-        .replace(/\.IS$/i, "");
+      const qs = new URLSearchParams(window.location.search);
+      const sym = (qs.get("symbol") || "").trim().toUpperCase().replace(/\.IS$/i, "");
+      const qTf = (qs.get("interval") || "").trim().toLowerCase() as "15m" | "1h" | "4h" | "1d";
+      const validTf = ["15m", "1h", "4h", "1d"].includes(qTf) ? qTf : undefined;
+      if (validTf) setIntervalVal(validTf);
       if (/^[A-Z0-9]{2,12}$/.test(sym)) {
         setSymbolsInput(sym);
-        runCouncil(sym);
+        runCouncil(sym, validTf);
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -74,7 +75,7 @@ export default function AgenticAiPage() {
           const tfLabel = item.interval === "15m" ? "15 Dakikalık (NU15/PU15)" : item.interval === "1h" ? "1 Saatlik" : item.interval === "4h" ? "4 Saatlik" : "Günlük";
 
           return (
-            <Panel key={item.symbol} title={item.symbol} description="Ajan gerekçeleri ve deneysel sentez" actions={<><StatusBadge>{item.interval}</StatusBadge><StatusBadge tone="warning">{item.verdict || "Değerlendirme yok"}</StatusBadge><Link href={`/analysis/${encodeURIComponent(item.symbol)}`} className="rsi-button text-xs">🔎 360°</Link><Link href={`/impulse-lab?symbol=${encodeURIComponent(item.symbol)}`} className="rsi-button text-xs">⚡ İtki</Link><Link href={`/viop-rehber?symbol=${encodeURIComponent(item.symbol)}&side=${isSell ? "SHORT" : "LONG"}&entry=${item.last_close || ""}#viop-calculator-section`} className="rsi-button text-xs">🧮 VİOP</Link></>}>
+            <Panel key={item.symbol} title={item.symbol} description="Ajan gerekçeleri ve deneysel sentez" actions={<><StatusBadge>{item.interval}</StatusBadge><StatusBadge tone="warning">{item.verdict || "Değerlendirme yok"}</StatusBadge><Link href={`/analysis/${encodeURIComponent(item.symbol)}?interval=${encodeURIComponent(item.interval || interval)}`} className="rsi-button text-xs">🔎 360°</Link><Link href={`/impulse-lab?symbol=${encodeURIComponent(item.symbol)}&interval=${encodeURIComponent(item.interval || interval)}`} className="rsi-button text-xs">⚡ İtki</Link><Link href={`/viop-rehber?symbol=${encodeURIComponent(item.symbol)}&side=${isSell ? "SHORT" : "LONG"}&entry=${item.last_close || ""}#viop-calculator-section`} className="rsi-button text-xs">🧮 VİOP</Link></>}>
               <div className="workspace-metrics">
                 <MetricCard label="Son kapanış" value={item.last_close != null ? `${item.last_close} ₺` : "—"} />
                 <MetricCard label="Konsey güven puanı" value={item.confidence != null ? `%${item.confidence}` : "—"} detail="Deneysel model çıktısı" />

@@ -408,7 +408,7 @@ document.addEventListener('DOMContentLoaded', () => {
                         <td>
                             <div style="display:flex;gap:6px;align-items:center;">
                                 <button type="button" class="rsi-filter-btn active btn-chart-row" data-symbol="${s.symbol}" data-itv="${itvKey}">Grafik</button>
-                                <a class="rsi-viop-btn" style="padding:5px 8px;font-size:11px;border-color:rgba(255,255,255,0.16);background:#1b202b;color:#f1f5f9;" href="/analysis/${encodeURIComponent(s.symbol)}">360°</a>
+                                <a class="rsi-viop-btn" style="padding:5px 8px;font-size:11px;border-color:rgba(255,255,255,0.16);background:#1b202b;color:#f1f5f9;" href="/analysis/${encodeURIComponent(s.symbol)}?interval=${encodeURIComponent(itvKey)}">360°</a>
                                 <a class="rsi-viop-btn" style="padding:5px 8px;font-size:11px;" href="${buildViopHref(s)}">VİOP</a>
                             </div>
                         </td>
@@ -513,11 +513,11 @@ document.addEventListener('DOMContentLoaded', () => {
 
                 <p class="rsi-inv-summary">${summaryOneLine}</p>
 
-                ${detailParts.length ? `<details class="rsi-card-details"><summary>Detaylı strateji notu &amp; diğer motorlar</summary>${detailParts.join('')}<p style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;"><a href="/impulse-lab?symbol=${encodeURIComponent(s.symbol)}" style="color:#fbbf24;text-decoration:underline;">⚡ İtki 1-2-3</a><a href="/mtf-lab.html?symbol=${encodeURIComponent(s.symbol)}" style="color:#38bdf8;text-decoration:underline;">🔀 MTF Lab</a><a href="/agentic-ai?symbol=${encodeURIComponent(s.symbol)}" style="color:#a78bfa;text-decoration:underline;">🤖 AI Konseyi</a></p></details>` : ''}
+                ${detailParts.length ? `<details class="rsi-card-details"><summary>Detaylı strateji notu &amp; diğer motorlar</summary>${detailParts.join('')}<p style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;"><a href="/impulse-lab?symbol=${encodeURIComponent(s.symbol)}&interval=${encodeURIComponent(itvKey)}" style="color:#fbbf24;text-decoration:underline;">⚡ İtki Hedefleri</a><a href="/mtf-lab.html?symbol=${encodeURIComponent(s.symbol)}" style="color:#38bdf8;text-decoration:underline;">🔀 MTF Lab</a><a href="/agentic-ai?symbol=${encodeURIComponent(s.symbol)}&interval=${encodeURIComponent(itvKey)}" style="color:#a78bfa;text-decoration:underline;">🤖 AI Konseyi</a></p></details>` : ''}
 
                 <div class="rsi-inv-actions" style="grid-template-columns: 1fr auto auto;">
                     <button type="button" class="btn-chart" data-symbol="${s.symbol}">📈 Grafik</button>
-                    <a class="rsi-viop-btn" style="border-color:rgba(255,255,255,0.16);background:#1b202b;color:#f1f5f9;" href="/analysis/${encodeURIComponent(s.symbol)}">🔎 360°</a>
+                    <a class="rsi-viop-btn" style="border-color:rgba(255,255,255,0.16);background:#1b202b;color:#f1f5f9;" href="/analysis/${encodeURIComponent(s.symbol)}?interval=${encodeURIComponent(itvKey)}">🔎 360°</a>
                     <a class="rsi-viop-btn" href="${buildViopHref(s)}">🧮 VİOP</a>
                 </div>
             `;
@@ -650,7 +650,7 @@ document.addEventListener('DOMContentLoaded', () => {
             modalContent.appendChild(legendEl);
         }
         if (legendEl) {
-            legendEl.innerHTML = `<span><strong>Renk Lejantı:</strong> 🔵 Mavi: PU30/NU70 · 🟢 Yeşil: GVT · 🔴 Kırmızı: GKD &amp; Stop · 🟡 Sarı: RSI SMA(14)</span><span style="display:flex;flex-wrap:wrap;gap:10px;"><a href="/analysis/${encodeURIComponent(symbol)}" style="color:#f8fafc;font-weight:700;text-decoration:underline;white-space:nowrap;">🔎 360° Analiz</a><a href="/impulse-lab?symbol=${encodeURIComponent(symbol)}" style="color:#fbbf24;font-weight:700;text-decoration:underline;white-space:nowrap;">⚡ İtki</a><a href="/mtf-lab.html?symbol=${encodeURIComponent(symbol)}" style="color:#38bdf8;font-weight:700;text-decoration:underline;white-space:nowrap;">🔀 MTF</a><a href="/agentic-ai?symbol=${encodeURIComponent(symbol)}" style="color:#a78bfa;font-weight:700;text-decoration:underline;white-space:nowrap;">🤖 Konsey</a><a href="/viop-rehber?symbol=${encodeURIComponent(symbol)}#viop-calculator-section" style="color:#00d09c;font-weight:700;text-decoration:underline;white-space:nowrap;">🧮 VİOP</a></span>`;
+            legendEl.innerHTML = `<span><strong>Renk Lejantı:</strong> 🔵 Mavi: PU30/NU70 · 🟢 Yeşil: GVT · 🔴 Kırmızı: GKD &amp; Stop · 🟡 Sarı: RSI SMA(14)</span><span style="display:flex;flex-wrap:wrap;gap:10px;"><a href="/analysis/${encodeURIComponent(symbol)}?interval=${encodeURIComponent(itv)}" style="color:#f8fafc;font-weight:700;text-decoration:underline;white-space:nowrap;">🔎 360° Analiz</a><a href="/impulse-lab?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(itv)}" style="color:#fbbf24;font-weight:700;text-decoration:underline;white-space:nowrap;">⚡ İtki</a><a href="/mtf-lab.html?symbol=${encodeURIComponent(symbol)}" style="color:#38bdf8;font-weight:700;text-decoration:underline;white-space:nowrap;">🔀 MTF</a><a href="/agentic-ai?symbol=${encodeURIComponent(symbol)}&interval=${encodeURIComponent(itv)}" style="color:#a78bfa;font-weight:700;text-decoration:underline;white-space:nowrap;">🤖 Konsey</a><a href="/viop-rehber?symbol=${encodeURIComponent(symbol)}#viop-calculator-section" style="color:#00d09c;font-weight:700;text-decoration:underline;white-space:nowrap;">🧮 VİOP</a></span>`;
         }
         ensureRsiPu30Charts(itv);
 

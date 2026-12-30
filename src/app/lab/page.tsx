@@ -381,17 +381,30 @@ export default function LabPage() {
     const syncTab = () => {
       const tab = window.location.hash.slice(1);
       if (tab === "reference") setActiveTab("backtest");
-      else if (["pytest", "impulse", "journal", "longshort", "nu70lab"].includes(tab)) setActiveTab(tab as any);
+      else if (["pytest", "impulse", "journal", "longshort", "nu70lab"].includes(tab)) {
+        setActiveTab(tab as any);
+        if (tab === "longshort") runLongShortScan();
+        if (tab === "nu70lab") runNu70LabScan();
+      }
     };
     syncTab();
     window.addEventListener("hashchange", syncTab);
     return () => window.removeEventListener("hashchange", syncTab);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
     <WorkspacePage title="Test Merkezi" eyebrow="ARAŞTIRMA VE DOĞRULAMA"
       description="Veri güvenilirliğini, RSI kurallarını ve sistem uyumunu doğrulayın. Testler yalnızca başlattığınızda çalışır."
-      actions={<><Link href="/viop-rehber" className="rsi-button">VİOP Rehberi</Link><Link href="/impulse-lab" className="rsi-button">İtki &amp; WFO Lab</Link><Link href="/mtf-lab.html" className="rsi-button">MTF Strateji Lab</Link><Link href="/index.html#rsipu30" className="rsi-button">RSI Radarı</Link></>}>
+      actions={
+        <>
+          <Link href="/viop-rehber" className="rsi-button">VİOP Rehberi</Link>
+          <Link href="/impulse-lab" className="rsi-button">İtki Hedefleri</Link>
+          <a href="/mtf-lab.html" className="rsi-button">MTF Strateji Lab</a>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
+          <a href="/index.html#rsipu30" className="rsi-button">RSI Radarı</a>
+        </>
+      }>
       <div className="workspace-notice workspace-notice-warning">Yeni özellik → Test Merkezi → Regresyon → Uyumluluk kapısı → Üretime geçiş. Başarısız veya eksik kontrol geçişi durdurur.</div>
       <div className="workspace-tabs" role="tablist" aria-label="Test Merkezi bölümleri" onKeyDown={event => {
         if (!["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) return;
@@ -673,6 +686,18 @@ export default function LabPage() {
                                   🧮 VİOP Planı
                                 </button>
                               )}
+                              <Link
+                                href={`/analysis/${encodeURIComponent(item.symbol)}?interval=${encodeURIComponent(item.interval || lsInterval)}`}
+                                className="px-2 py-1 rounded-lg border border-white/15 bg-white/5 text-slate-100 hover:bg-white/10 text-[10px] font-bold"
+                              >
+                                🔎 360°
+                              </Link>
+                              <Link
+                                href={`/impulse-lab?symbol=${encodeURIComponent(item.symbol)}&interval=${encodeURIComponent(item.interval || lsInterval)}`}
+                                className="px-2 py-1 rounded-lg border border-amber-500/40 bg-amber-950/30 text-amber-200 hover:bg-amber-900/40 text-[10px] font-bold"
+                              >
+                                ⚡ İtki
+                              </Link>
                               <button
                                 type="button"
                                 onClick={() =>
@@ -828,6 +853,18 @@ export default function LabPage() {
                                   🧮 VİOP Planı
                                 </button>
                               )}
+                              <Link
+                                href={`/analysis/${encodeURIComponent(item.symbol)}?interval=${encodeURIComponent(item.interval || lsInterval)}`}
+                                className="px-2 py-1 rounded-lg border border-white/15 bg-white/5 text-slate-100 hover:bg-white/10 text-[10px] font-bold"
+                              >
+                                🔎 360°
+                              </Link>
+                              <Link
+                                href={`/impulse-lab?symbol=${encodeURIComponent(item.symbol)}&interval=${encodeURIComponent(item.interval || lsInterval)}`}
+                                className="px-2 py-1 rounded-lg border border-amber-500/40 bg-amber-950/30 text-amber-200 hover:bg-amber-900/40 text-[10px] font-bold"
+                              >
+                                ⚡ İtki
+                              </Link>
                               <button
                                 type="button"
                                 onClick={() =>

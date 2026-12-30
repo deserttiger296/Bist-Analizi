@@ -1,12 +1,39 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { Panel, MetricCard, StatusBadge } from "@/components/ui/Workspace";
 import { ViopCalculator } from "@/components/ViopCalculator";
 import { formatTR } from "@/lib/format";
 
-type EngineTab = "impulse" | "mtf" | "council" | "viop";
+type EngineTab = "longshort" | "impulse" | "mtf" | "council" | "viop";
+type Timeframe = "15m" | "1h" | "4h" | "1d";
+
+const VALID_TF: Timeframe[] = ["15m", "1h", "4h", "1d"];
+const TF_LABELS: Record<Timeframe, string> = {
+  "15m": "15 dk",
+  "1h": "1 saat",
+  "4h": "4 saat",
+  "1d": "Günlük",
+};
+const TF_RULE_GUIDE: Record<Timeframe, { tone: string; text: string }> = {
+  "4h": {
+    tone: "text-emerald-300 border-emerald-500/30 bg-emerald-950/20",
+    text: "Ana yön katmanı (vade ≥15 gün) · Giriş tetiği için 1 saatlik GVT/GKD kırılımını bekle (BIST100 backtest PF 1,29).",
+  },
+  "1d": {
+    tone: "text-emerald-300 border-emerald-500/30 bg-emerald-950/20",
+    text: "Ana yön katmanı (vade ≥15 gün) · Giriş tetiği için 1 saatlik GVT/GKD kırılımını bekle.",
+  },
+  "1h": {
+    tone: "text-cyan-200 border-cyan-500/30 bg-cyan-950/20",
+    text: "Kısa vade / VİOP katmanı · Giriş tetiği için 15 dakikalık GVT/GKD kırılımını bekle.",
+  },
+  "15m": {
+    tone: "text-amber-200 border-amber-500/35 bg-amber-950/25",
+    text: "⚠️ İnce ayar / Tuzak katmanı · Saatlik (1S) uyumsuzluk onayı olmadan tek başına 15dk sinyalle işlem açma!",
+  },
+};
 
 export interface UnifiedStockEnginesProps {
   symbol: string;
@@ -22,7 +49,13 @@ export function UnifiedStockEngines({
   direction = "LONG",
 }: UnifiedStockEnginesProps) {
   const cleanSym = symbol.replace(/\.IS$/i, "").toUpperCase();
-  const [activeTab, setActiveTab] = useState<EngineTab>("impulse");
+  const [activeTab, setActiveTab] = useState<EngineTab>("longshort");
+  const [interval, setIntervalVal] = useState<Timeframe>("4h");
+
+  const [lsData, setLsData] = useState<any | null>(null);
+  const [nuData, setNuData] = useState<any | null>(null);
+  const [lsLoading, setLsLoading] = useState(false);
+  const [lsErr, setLsErr] = useState<string | null>(null);
 
   const [impulseData, setImpulseData] = useState<any | null>(null);
   const [impulseLoading, setImpulseLoading] = useState(false);
@@ -36,14 +69,36 @@ export function UnifiedStockEngines({
   const [councilLoading, setCouncilLoading] = useState(false);
   const [councilErr, setCouncilErr] = useState<string | null>(null);
 
-  const loadImpulse = async () => {
+  const loadLongShort = useCallback(async (tf: Timeframe) => {
+    setLsLoading(true);
+    setLsErr(null);
+    try {
+      const qsLs = new URLSearchParams({ mode: "longshort", symbols: cleanSym, interval: tf, viop_only: "false" }).toString();
+      const qsNu = new URLSearchParams({ mode: "nu70lab", symbols: cleanSym, interval: tf, viop_only: "false" }).toString();
+      const [rLs, rNu] = await Promise.all([
+        fetch(`/api/lab?${qsLs}`, { cache: "no-store" }),
+        fetch(`/api/lab?${qsNu}`, { cache: "no-store" }),
+      ]);
+      const jLs = await rLs.json();
+      const jNu = await rNu.json();
+      if (!rLs.ok || jLs.status !== "success") throw new Error(jLs.detail || "Long/Short verisi alınamadı");
+      setLsData(jLs);
+      setNuData(rNu.ok && jNu.status === "success" ? jNu : null);
+    } catch (e: any) {
+      setLsErr(e?.message || "Long/Short motoruna ulaşılamadı");
+    } finally {
+      setLsLoading(false);
+    }
+  }, [cleanSym]);
+
+  const loadImpulse = useCallback(async (tf: Timeframe) => {
     setImpulseLoading(true);
     setImpulseErr(null);
     try {
       const qs = new URLSearchParams({
         mode: "scan",
         symbols: cleanSym,
-        interval: "1h",
+        interval: tf,
         direction: "all",
         scale: "linear",
       }).toString();
@@ -56,9 +111,9 @@ export function UnifiedStockEngines({
     } finally {
       setImpulseLoading(false);
     }
-  };
+  }, [cleanSym]);
 
-  const loadMtf = async () => {
+  const loadMtf = useCallback(async () => {
     setMtfLoading(true);
     setMtfErr(null);
     try {
@@ -71,16 +126,16 @@ export function UnifiedStockEngines({
     } finally {
       setMtfLoading(false);
     }
-  };
+  }, [cleanSym]);
 
-  const loadCouncil = async () => {
+  const loadCouncil = useCallback(async (tf: Timeframe) => {
     setCouncilLoading(true);
     setCouncilErr(null);
     try {
       const qs = new URLSearchParams({
         mode: "council",
         symbols: cleanSym,
-        interval: "1h",
+        interval: tf,
         suite: "deterministic",
       }).toString();
       const res = await fetch(`/api/lab?${qs}`, { cache: "no-store" });
@@ -92,13 +147,39 @@ export function UnifiedStockEngines({
     } finally {
       setCouncilLoading(false);
     }
+  }, [cleanSym]);
+
+  // Honor ?interval= from cross-engine links without useSearchParams (SSR-safe)
+  useEffect(() => {
+    let initialTf: Timeframe = "4h";
+    if (typeof window !== "undefined") {
+      const qTf = (new URLSearchParams(window.location.search).get("interval") || "").toLowerCase() as Timeframe;
+      if (VALID_TF.includes(qTf)) {
+        initialTf = qTf;
+        setIntervalVal(qTf);
+      }
+    }
+    loadLongShort(initialTf);
+  }, [loadLongShort]);
+
+  const handleIntervalChange = (nextTf: Timeframe) => {
+    if (nextTf === interval) return;
+    setIntervalVal(nextTf);
+    setLsData(null);
+    setNuData(null);
+    setImpulseData(null);
+    setCouncilData(null);
+    if (activeTab === "longshort") loadLongShort(nextTf);
+    if (activeTab === "impulse") loadImpulse(nextTf);
+    if (activeTab === "council") loadCouncil(nextTf);
   };
 
   const handleSelectTab = (tab: EngineTab) => {
     setActiveTab(tab);
-    if (tab === "impulse" && !impulseData && !impulseLoading) loadImpulse();
+    if (tab === "longshort" && !lsData && !lsLoading) loadLongShort(interval);
+    if (tab === "impulse" && !impulseData && !impulseLoading) loadImpulse(interval);
     if (tab === "mtf" && !mtfData && !mtfLoading) loadMtf();
-    if (tab === "council" && !councilData && !councilLoading) loadCouncil();
+    if (tab === "council" && !councilData && !councilLoading) loadCouncil(interval);
   };
 
   const safeEntry = lastPrice != null && Number.isFinite(lastPrice) && lastPrice > 0 ? lastPrice : 100;
@@ -107,36 +188,66 @@ export function UnifiedStockEngines({
       ? stopLoss
       : Number((safeEntry * (direction === "SHORT" ? 1.04 : 0.96)).toFixed(2));
 
+  const longCandidate = lsData?.long_candidates?.[0] || lsData?.long_active?.[0] || null;
+  const shortCandidate = lsData?.short_candidates?.[0] || lsData?.short_active?.[0] || null;
+  const nuStrict = nuData?.strict_signals?.[0] || null;
+  const nuEarly = nuData?.early_candidates?.[0] || null;
+  const nuInvalid = nuData?.invalidated_signals?.[0] || null;
+
   const impulseItem = impulseData?.items?.[0] || null;
   const imp = impulseItem?.impulse || null;
   const impTargets = imp?.fib_fiyat_hedefleri || {};
+  const ruleGuide = TF_RULE_GUIDE[interval];
 
   return (
     <Panel
       id="unified-360-cockpit"
       title={`360° Birleşik Motor Kararı — ${cleanSym}`}
-      description="İtki 1-2-3, Çoklu Zaman Dilimi (MTF), AI Konseyi ve VİOP Planlayıcıyı tek ekranda karşılaştırın."
+      description="Tüm 5 motoru tek ortak zaman dilimiyle karşılaştırın; alt periyot teyit kuralı otomatik hatırlatılır."
       actions={
         <div className="flex flex-wrap gap-2">
-          <Link href={`/impulse-lab?symbol=${encodeURIComponent(cleanSym)}`} className="rsi-button text-xs">
-            ⚡ İtki Lab
-          </Link>
-          <a href={`/mtf-lab.html?symbol=${encodeURIComponent(cleanSym)}`} className="rsi-button text-xs">
-            🔀 MTF Lab
-          </a>
-          <Link href={`/agentic-ai?symbol=${encodeURIComponent(cleanSym)}`} className="rsi-button text-xs">
-            🤖 AI Konseyi
-          </Link>
+          <Link href="/lab#longshort" className="rsi-button text-xs">⚖️ Long/Short</Link>
+          <Link href={`/impulse-lab?symbol=${encodeURIComponent(cleanSym)}&interval=${interval}`} className="rsi-button text-xs">⚡ İtki</Link>
+          <a href={`/mtf-lab.html?symbol=${encodeURIComponent(cleanSym)}`} className="rsi-button text-xs">🔀 MTF</a>
+          <Link href={`/agentic-ai?symbol=${encodeURIComponent(cleanSym)}&interval=${interval}`} className="rsi-button text-xs">🤖 Konsey</Link>
         </div>
       }
     >
       <div className="space-y-4">
+        {/* Shared 4-Timeframe Selector + Rule Guide */}
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="workspace-tabs" role="group" aria-label="Ortak zaman dilimi">
+            {VALID_TF.map((tf) => (
+              <button
+                key={tf}
+                type="button"
+                aria-pressed={interval === tf}
+                className="workspace-tab"
+                onClick={() => handleIntervalChange(tf)}
+              >
+                {TF_LABELS[tf]}
+              </button>
+            ))}
+          </div>
+          <span className="text-[11px] text-neutral-400">
+            Aktif periyot: <strong className="text-white">{TF_LABELS[interval]}</strong>
+          </span>
+        </div>
+
+        <div className={`rounded-xl border px-3.5 py-2 text-xs leading-relaxed ${ruleGuide.tone}`}>
+          <strong>Periyot Kuralı ({TF_LABELS[interval]}):</strong> {ruleGuide.text}
+        </div>
+
+        {/* 5-Engine Tabs */}
         <div className="workspace-tabs" role="tablist" aria-label="360 derece motor sekmeleri">
+          <button type="button" role="tab" aria-selected={activeTab === "longshort"} className="workspace-tab" onClick={() => handleSelectTab("longshort")}>
+            ⚖️ Long/Short &amp; NU70
+          </button>
           <button type="button" role="tab" aria-selected={activeTab === "impulse"} className="workspace-tab" onClick={() => handleSelectTab("impulse")}>
-            ⚡ İtki 1-2-3 (1 saat)
+            ⚡ İtki Hedefleri
           </button>
           <button type="button" role="tab" aria-selected={activeTab === "mtf"} className="workspace-tab" onClick={() => handleSelectTab("mtf")}>
-            🔀 MTF Çoklu Periyot
+            🔀 MTF (4 Periyot)
           </button>
           <button type="button" role="tab" aria-selected={activeTab === "council"} className="workspace-tab" onClick={() => handleSelectTab("council")}>
             🤖 AI Konseyi
@@ -146,23 +257,66 @@ export function UnifiedStockEngines({
           </button>
         </div>
 
-        {activeTab === "impulse" && (
+        {activeTab === "longshort" && (
           <div className="space-y-3">
-            {!impulseData && !impulseLoading && !impulseErr && (
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/10 bg-[#171b24] p-4">
-                <p className="text-xs text-neutral-300 m-0">
-                  {cleanSym} için 1 saatlik çift yönlü 1-2-3 itki dalgası, P0 iptal stopu ve %161.8 / %361.8 hedeflerini anlık sorgulayın.
-                </p>
-                <button type="button" onClick={loadImpulse} className="rsi-button rsi-button-primary">
-                  ⚡ İtki Analizini Getir
-                </button>
+            {lsLoading && <div className="workspace-notice">{TF_LABELS[interval]} Long/Short Matrisi ve NU70 &amp; Asılan Adam kontrol ediliyor…</div>}
+            {lsErr && <div role="alert" className="workspace-notice workspace-notice-error">{lsErr}</div>}
+            {lsData && !lsLoading && (
+              <div className="space-y-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusBadge tone={lsData.long_active_count > 0 ? "positive" : lsData.short_active_count > 0 ? "negative" : "neutral"}>
+                    {lsData.market_bias || "NÖTR"}
+                  </StatusBadge>
+                  {nuStrict && <StatusBadge tone="negative">🔴 Katı NU70 ({nuStrict.candle_label || "Zirve"})</StatusBadge>}
+                  {!nuStrict && nuEarly && <StatusBadge tone="warning">🟡 Erken NU70 Adayı</StatusBadge>}
+                  {!nuStrict && nuInvalid && <StatusBadge tone="neutral">⚪ NU70 İptal Edildi</StatusBadge>}
+                </div>
+
+                {!longCandidate && !shortCandidate && !nuStrict && !nuEarly && (
+                  <div className="workspace-notice">
+                    {cleanSym} için <strong>{TF_LABELS[interval]}</strong> periyotta aktif Long/Short veya katı NU70 tetiği yok. Başka bir zaman dilimi seçebilir veya MTF sekmesinden 4 periyodu birden görebilirsiniz.
+                  </div>
+                )}
+
+                <div className="workspace-grid">
+                  {longCandidate && (
+                    <div className="rounded-xl border border-emerald-500/35 bg-emerald-950/15 p-3.5 space-y-1.5 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <strong className="text-emerald-300">🟢 LONG Kurulum ({longCandidate.triggered ? "Teyitli" : "Bekliyor"})</strong>
+                        <StatusBadge tone={longCandidate.triggered ? "positive" : "warning"}>{longCandidate.is_viop ? "VİOP" : "SPOT"}</StatusBadge>
+                      </div>
+                      <p className="text-neutral-200 m-0">
+                        Giriş / GVT: <strong>{formatTR(Number(longCandidate.entry_level ?? longCandidate.gvt_price ?? longCandidate.last_close))} ₺</strong> · Stop: <strong>{formatTR(Number(longCandidate.stop_loss))} ₺</strong> · 2R Hedef: <strong>{formatTR(Number(longCandidate.target_tp1))} ₺</strong>
+                      </p>
+                    </div>
+                  )}
+                  {shortCandidate && (
+                    <div className="rounded-xl border border-rose-500/35 bg-rose-950/15 p-3.5 space-y-1.5 text-xs">
+                      <div className="flex items-center justify-between gap-2">
+                        <strong className="text-rose-300">🔴 SHORT Kurulum ({shortCandidate.triggered ? "Teyitli" : "Bekliyor"})</strong>
+                        <StatusBadge tone={shortCandidate.triggered ? "negative" : "warning"}>{shortCandidate.is_viop ? "VİOP" : "SPOT"}</StatusBadge>
+                      </div>
+                      <p className="text-neutral-200 m-0">
+                        Giriş / GKD: <strong>{formatTR(Number(shortCandidate.entry_level ?? shortCandidate.gkd_price ?? shortCandidate.last_close))} ₺</strong> · Stop: <strong>{formatTR(Number(shortCandidate.stop_loss))} ₺</strong> · 2R Hedef: <strong>{formatTR(Number(shortCandidate.target_tp1))} ₺</strong>
+                      </p>
+                    </div>
+                  )}
+                </div>
               </div>
             )}
-            {impulseLoading && <div className="workspace-notice">İtki 1-2-3 yapısı taranıyor…</div>}
+          </div>
+        )}
+
+        {activeTab === "impulse" && (
+          <div className="space-y-3">
+            <div className="rounded-lg border border-amber-500/30 bg-amber-950/20 px-3 py-2 text-[11px] text-amber-100">
+              <strong>Not (WFO Kanıtı):</strong> İtki 1-2-3 filtresiz girişlerde negatif EV üretmiştir; yalnızca GVT/GKD teyitli işlemlerde <strong>hedef (%161,8 / %361,8) ve P0 stop</strong> ölçümü için kullanın.
+            </div>
+            {impulseLoading && <div className="workspace-notice">{TF_LABELS[interval]} itki 1-2-3 yapısı taranıyor…</div>}
             {impulseErr && <div role="alert" className="workspace-notice workspace-notice-error">{impulseErr}</div>}
-            {impulseData && !impulseItem && (
+            {impulseData && !impulseItem && !impulseLoading && (
               <div className="workspace-notice">
-                {cleanSym} için 1 saatlik periyotta aktif PU30/NU70 1-2-3 itki adayı bulunamadı.
+                {cleanSym} için {TF_LABELS[interval]} periyotta aktif PU30/NU70 1-2-3 itki adayı bulunamadı.
               </div>
             )}
             {impulseItem && (
@@ -211,7 +365,7 @@ export function UnifiedStockEngines({
 
         {activeTab === "council" && (
           <div className="space-y-3">
-            {councilLoading && <div className="workspace-notice">AI Konseyi ajanları değerlendiriliyor…</div>}
+            {councilLoading && <div className="workspace-notice">{TF_LABELS[interval]} AI Konseyi ajanları değerlendiriliyor…</div>}
             {councilErr && <div role="alert" className="workspace-notice workspace-notice-error">{councilErr}</div>}
             {councilData && (
               <div className="space-y-3">
@@ -245,7 +399,7 @@ export function UnifiedStockEngines({
               entryPrice: safeEntry,
               stopPrice: safeStop,
               triggered: true,
-              signalLabel: "360° Hisse Analizi",
+              signalLabel: `360° Hisse Analizi (${TF_LABELS[interval]})`,
             }}
           />
         )}

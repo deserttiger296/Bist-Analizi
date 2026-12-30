@@ -103,10 +103,10 @@ export function ClientNavigation({ children }: { children: React.ReactNode }) {
         <nav className="rsi-top-nav" aria-label="Hızlı menü">
           {/* eslint-disable-next-line @next/next/no-html-link-for-pages */}
           <a className="rsi-top-link" href="/index.html#rsipu30">RSI Radarı</a>
+          <Link className={`rsi-top-link${pathname === "/lab" ? " is-active" : ""}`} href="/lab#longshort">Long / Short</Link>
           <a className="rsi-top-link" href="/mtf-lab.html">MTF Lab</a>
-          <Link className={`rsi-top-link${pathname === "/impulse-lab" ? " is-active" : ""}`} href="/impulse-lab">İtki 1-2-3</Link>
+          <Link className={`rsi-top-link${pathname === "/impulse-lab" ? " is-active" : ""}`} href="/impulse-lab">İtki Hedefleri</Link>
           <Link className={`rsi-top-link${pathname === "/viop-rehber" ? " is-active" : ""}`} href="/viop-rehber">VİOP Rehberi</Link>
-          <Link className={`rsi-top-link${pathname === "/agentic-ai" ? " is-active" : ""}`} href="/agentic-ai">AI Konseyi</Link>
         </nav>
         <div className="rsi-header-actions">
           <form className="rsi-quick-jump" onSubmit={handleQuickJump} role="search" aria-label="Hisseye git">

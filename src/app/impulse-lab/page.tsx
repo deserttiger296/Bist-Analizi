@@ -251,14 +251,15 @@ export default function ImpulseWfoLabPage() {
       .finally(() => setLoadingReport(false));
 
     if (typeof window !== "undefined") {
-      const sym = (new URLSearchParams(window.location.search).get("symbol") || "")
-        .trim()
-        .toUpperCase()
-        .replace(/\.IS$/i, "");
+      const qs = new URLSearchParams(window.location.search);
+      const sym = (qs.get("symbol") || "").trim().toUpperCase().replace(/\.IS$/i, "");
+      const qTf = (qs.get("interval") || "").trim().toLowerCase() as ChartInterval;
+      const validTf = ["15m", "1h", "4h", "1d"].includes(qTf) ? qTf : undefined;
+      if (validTf) setLiveTf(validTf);
       if (/^[A-Z0-9]{2,12}$/.test(sym)) {
         setSymbolsInput(sym);
         setActiveTab("live");
-        runLiveScan(sym);
+        runLiveScan(sym, validTf);
       }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -763,7 +764,7 @@ export default function ImpulseWfoLabPage() {
                               📈 İtki &amp; Fib Zaman Grafiğini Aç
                             </button>
                             <Link
-                              href={`/analysis/${encodeURIComponent(item.symbol)}`}
+                              href={`/analysis/${encodeURIComponent(item.symbol)}?interval=${encodeURIComponent(item.interval || liveTf)}`}
                               className="px-3 py-1.5 rounded-lg border border-white/15 bg-white/5 hover:bg-white/10 text-slate-100 font-bold text-xs"
                             >
                               🔎 360° Analiz
